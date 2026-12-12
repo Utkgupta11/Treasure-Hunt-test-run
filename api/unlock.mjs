@@ -14,11 +14,24 @@ function readCookie(req,name) {
  if(a.length!==b.length||!timingSafeEqual(a,b))return null;
  try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));if(!Number.isFinite(d.exp)||d.exp<=Math.floor(Date.now()/1000))return null;return d;}catch{return null;}
 }
-function readSession(req) {
- const org=readCookie(req,ORG_COOKIE);
- if(org&&org.role==="organiser")return {...org,isOrganiser:true};
+function readTeamSession(req) {
  const team=readCookie(req,COOKIE);
  return team&&team.team==="OC"?team:null;
+}
+function readOrganiserSession(req) {
+ const org=readCookie(req,ORG_COOKIE);
+ return org&&org.role==="organiser"?org:null;
+}
+function decryptClue(id,password) {
+ const entry=DATA[id];
+ if(!entry)return null;
+ try {
+  const key=scryptSync(password,Buffer.from(entry.s,"base64"),32,{N:16384,r:8,p:1});
+  const raw=Buffer.from(entry.c,"base64");
+  const decipher=createDecipheriv("aes-256-gcm",key,Buffer.from(entry.i,"base64"));
+  decipher.setAuthTag(raw.subarray(raw.length-16));
+  return JSON.parse(Buffer.concat([decipher.update(raw.subarray(0,raw.length-16)),decipher.final()]).toString());
+ } catch { return null; }
 }
 
 
@@ -73,7 +86,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false });
   }
 
-  if (!readSession(req)) return res.status(403).json({ ok: false, reason: "team_session_required" });
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  if (body.action === "organiser-list") {
+    if (!readOrganiserSession(req)) return res.status(403).json({ok:false,reason:"organiser_session_required"});
+    const passwords = {"ze4y38du5m6z":"Welcome","9zrngwehcnug":"Bones","nwuypkewxvnd":"PSM","vasx7y9u3772":"Stethoscope"};
+    const clues = Object.entries(passwords).map(([id,password],index)=>({id,number:index+1,password,...(decryptClue(id,password.toLowerCase())||{})}));
+    if (clues.some(c=>!c.title && !c.text)) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
+    return res.status(200).json({ok:true,clues});
+  }
+  if (!readTeamSession(req)) return res.status(403).json({ ok: false, reason: "team_session_required" });
 
   const forwarded = req.headers["x-forwarded-for"];
   const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || "unknown").split(",")[0]).trim();
@@ -81,11 +102,8 @@ export default async function handler(req, res) {
     return res.status(429).json({ ok: false });
   }
 
-  const body = req.body && typeof req.body === "object" ? req.body : {};
   const id = String(body.id || "").slice(0, 40);
-  const organiser = !!(readSession(req)?.isOrganiser);
-  const organiserPasswords = {"ze4y38du5m6z":"welcome","9zrngwehcnug":"bones","nwuypkewxvnd":"psm","vasx7y9u3772":"stethoscope"};
-  const pw = (organiser ? organiserPasswords[id] : String(body.password || "").trim().toLowerCase().slice(0, 200)) || "";
+  const pw = String(body.password || "").trim().toLowerCase().slice(0, 200);
   const known = Object.prototype.hasOwnProperty.call(DATA, id);
   const entry = known ? DATA[id] : DUMMY;
   let out = null;
