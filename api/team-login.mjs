@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-const MAX_AGE=15*60;
+const MAX_AGE=5*60;
 const attempts=new Map();
 function limited(key){const now=Date.now(),recent=(attempts.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8){attempts.set(key,recent);return true;}recent.push(now);attempts.set(key,recent);return false;}
 export default async function handler(req,res){
