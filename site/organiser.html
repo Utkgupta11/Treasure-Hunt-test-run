@@ -3,6 +3,13 @@
 <section id="login" class="panel"><h2>Committee authentication</h2><form id="form"><label for="password">Organiser password</label><input id="password" type="password" autocomplete="current-password" required><div class="error" id="error" role="alert"></div><button id="submit" type="submit">AUTHORISE ACCESS →</button></form></section>
 <section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="notice"><b>Live progress monitoring:</b> Not yet connected in this test run. Tracking all 12 teams requires shared persistent storage and team-specific unlock events.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
 <script>
+// Organiser authentication is deliberately page-visit-only: never restore the console from a saved cookie on load.
+// Leaving this page revokes the organiser cookie; returning requires the shared passcode again.
+function revokeOrganiserAccess(){
+ try{navigator.sendBeacon("/api/organiser-logout",new Blob(["logout"],{type:"text/plain"}));}catch(_){}
+}
+window.addEventListener("pagehide",revokeOrganiserAccess);
+window.addEventListener("pageshow",event=>{if(event.persisted)window.location.reload();});
 async function loadClues(){
  const target=document.getElementById("clues");
  try{
@@ -24,7 +31,7 @@ async function loadClues(){
   return true;
  }catch(_){target.textContent="Unable to load organiser reference. Please refresh or sign in again.";return false;}
 }
-(async()=>{if(await loadClues()){document.getElementById("login").hidden=true;document.getElementById("dashboard").hidden=false;}})();
+// Do not auto-authenticate on page load, even if a browser still has a valid cookie.
 document.getElementById("form").addEventListener("submit",async e=>{
  e.preventDefault();const b=document.getElementById("submit"),err=document.getElementById("error");b.disabled=true;err.textContent="Verifying committee credentials...";
  try{
