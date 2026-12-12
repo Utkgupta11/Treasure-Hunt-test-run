@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-const MAX_AGE=3*60*60;
+const MAX_AGE=12*60*60;
 const attempts=new Map();
 function limited(key){const now=Date.now(),recent=(attempts.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8){attempts.set(key,recent);return true;}recent.push(now);attempts.set(key,recent);return false;}
 export default async function handler(req,res){
@@ -12,6 +12,6 @@ export default async function handler(req,res){
  if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){await new Promise(r=>setTimeout(r,650));return res.status(401).json({ok:false});}
  const payload=Buffer.from(JSON.stringify({role:"organiser",exp:Math.floor(Date.now()/1000)+MAX_AGE})).toString("base64url");
  const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
- res.setHeader("Set-Cookie",["foyay_organiser_session="+payload+"."+signature+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+MAX_AGE,"foyay_team_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"]);
- return res.status(200).json({ok:true,expiresIn:MAX_AGE});
+ res.setHeader("Set-Cookie",["foyay_organiser_session="+payload+"."+signature+"; Path=/; HttpOnly; Secure; SameSite=Lax,"foyay_team_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"]);
+ return res.status(200).json({ok:true,expiresIn:MAX_AGE,sessionOnly:true});
 }
