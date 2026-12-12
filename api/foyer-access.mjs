@@ -14,7 +14,7 @@ function readSignedCookie(req,name){
 function issueFoyerCookie(team){
  const payload=Buffer.from(JSON.stringify({team,scope:"foyer",exp:Math.floor(Date.now()/1000)+FOYER_MAX_AGE})).toString("base64url");
  const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
- return "foyay_foyer_session="+payload+"."+signature+"; Path=/report-to-foyer.html; HttpOnly; Secure; SameSite=Lax; Max-Age="+FOYER_MAX_AGE;
+ return "foyay_foyer_session="+payload+"."+signature+"; Path=/api/foyer-access; HttpOnly; Secure; SameSite=Lax; Max-Age="+FOYER_MAX_AGE;
 }
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, private");res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Vary","Cookie");
