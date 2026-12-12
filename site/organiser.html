@@ -75,6 +75,16 @@ function revokeOrganiserAccess(){
  try{navigator.sendBeacon("/api/organiser-logout",new Blob(["logout"],{type:"text/plain"}));}catch(_){}
 }
 window.addEventListener("pagehide",revokeOrganiserAccess);
+// Treat switching to another browser tab/window as leaving the organiser console.
+// Revoke access while hidden, then force a fresh login when the tab becomes visible again.
+let organiserWasHidden=false,organiserReauthInProgress=false;
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){organiserWasHidden=true;revokeOrganiserAccess();return;}
+ if(organiserWasHidden&&!organiserReauthInProgress){
+  organiserReauthInProgress=true;
+  fetch("/api/organiser-logout",{method:"POST",cache:"no-store",keepalive:true}).catch(()=>{}).finally(()=>window.location.replace("/organiser.html"));
+ }
+});
 window.addEventListener("pageshow",event=>{if(event.persisted)window.location.reload();});
 let organiserTrollActive=false, organiserAudioContext=null, organiserTrollTimers=[];
 function prepareOrganiserAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(A){organiserAudioContext=new A();organiserAudioContext.resume().catch(()=>{});}}catch(_){organiserAudioContext=null;}}
