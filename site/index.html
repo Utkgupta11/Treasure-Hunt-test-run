@@ -8,7 +8,7 @@ html,body{min-height:100%;margin:0}
 body{background:radial-gradient(ellipse at center,#221a0f 0%,var(--bg) 72%);color:var(--amber);font-family:"Courier New",ui-monospace,monospace;letter-spacing:.035em}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.19) 0 1px,transparent 1px 3px)}
 header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);font-size:.75rem;text-transform:uppercase;color:var(--dim);letter-spacing:.12em}
-header b{color:var(--amber);font-weight:400}
+header b{color:var(--amber);font-weight:400}.organiser-link{color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;font-size:.62rem;letter-spacing:.1em;white-space:nowrap;transition:color .2s,border-color .2s}.organiser-link:hover,.organiser-link:focus-visible{color:var(--green);border-color:var(--green);outline:none}
 main{width:min(100% - 2rem,680px);margin:0 auto;padding:clamp(2rem,7vw,4rem) 0 4rem}
 .tag{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.14em}
 .status{color:var(--red)}.status.ok{color:var(--green)}
@@ -54,7 +54,7 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 .anatomy-grid{background-image:linear-gradient(rgba(143,214,148,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(143,214,148,.035) 1px,transparent 1px);background-size:18px 18px}
 @media(prefers-reduced-motion:reduce){.ecg-strip path{animation:none;stroke-dashoffset:0}}
 .intro-visual{position:relative;margin:1.1rem 0 1.4rem;border:1px solid rgba(143,214,148,.35);background:#0b100b;box-shadow:0 0 28px rgba(143,214,148,.07)}.intro-visual svg{display:block;width:100%;height:auto}.visual-caption{display:flex;justify-content:space-between;gap:1rem;padding:.55rem .7rem;color:var(--green);font-size:.62rem;letter-spacing:.12em;border-top:1px solid rgba(143,214,148,.2)}.visual-caption span{color:var(--dim)}.team-login{margin:1.2rem 0;padding:1.2rem;border:1px solid rgba(143,214,148,.45);background:linear-gradient(145deg,rgba(19,29,18,.92),rgba(20,15,9,.96))}.team-login h2{margin:0;color:var(--green);font-size:.85rem;letter-spacing:.12em}.team-login p{color:var(--dim);font-size:.75rem;line-height:1.5}.team-login button{width:100%}.team-login .err{color:var(--red);min-height:1.4em;font-size:.75rem;margin-top:.65rem}</style></head><body>
-<header><b>Anastomosis / 2026</b><span>Field terminal · 00</span></header>
+<header><b>Anastomosis / 2026</b><a class="organiser-link" href="/organiser.html" aria-label="Organising committee access">COMMITTEE ACCESS ↗</a></header>
 <main>
 <div class="tag">Access terminal / 00 <span class="status ok">Online</span></div>
 <section class="hero anatomy-grid"><div class="stamp">Campus treasure hunt // Medical division</div><h1>FO-YAY</h1><p class="sub">Find the signal. Follow the trail.</p></section>
