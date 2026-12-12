@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#130f09">
+<title>Fo-yay · Clue 02</title><style>
+:root{--bg:#130f09;--panel:#1b150d;--amber:#ffb23f;--dim:#8a6a33;--line:#4a3718;--red:#ff6a4a;--green:#8fd694;--muted:#c4a878}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{background:radial-gradient(ellipse at center,#221a0f 0%,var(--bg) 72%);color:var(--amber);font-family:"Courier New",ui-monospace,monospace;letter-spacing:.035em}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.19) 0 1px,transparent 1px 3px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);font-size:.75rem;text-transform:uppercase;color:var(--dim);letter-spacing:.12em}
+header b{color:var(--amber);font-weight:400}
+main{width:min(100% - 2rem,680px);margin:0 auto;padding:clamp(2rem,7vw,4rem) 0 4rem}
+.tag{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.14em}
+.status{color:var(--red)}.status.ok{color:var(--green)}
+h1{font-size:clamp(3.2rem,16vw,6.3rem);margin:.45rem 0 .15rem;line-height:.95;letter-spacing:-.06em;text-shadow:0 0 14px rgba(255,178,63,.45)}
+.sub{color:var(--dim);margin:.5rem 0 2rem;text-transform:uppercase;font-size:.78rem;letter-spacing:.13em}
+.box{border:1px solid var(--line);background:linear-gradient(145deg,rgba(36,27,15,.96),rgba(20,15,9,.96));padding:1.25rem;margin:1.1rem 0;box-shadow:0 12px 34px rgba(0,0,0,.16)}
+.box h2{margin:0 0 .7rem;font-size:.82rem;text-transform:uppercase;color:var(--red);letter-spacing:.12em}
+.box p{margin:0 0 .7rem;line-height:1.65;white-space:pre-wrap;color:#e6c98e;font-size:.94rem}
+.box p:last-child{margin-bottom:0}
+.eyebrow{color:var(--dim);font-size:.7rem;text-transform:uppercase;letter-spacing:.15em}
+label{display:block;font-size:.72rem;color:var(--dim);text-transform:uppercase;margin:1.1rem 0 .45rem;letter-spacing:.12em}
+input{width:100%;background:#0d0a06;border:1px solid var(--amber);color:var(--amber);font:inherit;font-size:1rem;padding:.85rem;border-radius:0}
+input:focus{outline:2px solid var(--amber);outline-offset:3px}
+button,.button{display:inline-block;margin-top:1rem;background:var(--amber);color:#130f09;border:1px solid var(--amber);font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:.85rem 1.2rem;cursor:pointer;text-decoration:none}
+button:hover,.button:hover{background:#ffd07a}
+button:disabled{opacity:.55;cursor:wait}
+.err{color:var(--red);min-height:1.4em;margin:.65rem 0 0;font-size:.78rem}
+.rule{height:1px;background:var(--line);margin:1.4rem 0}
+.small{font-size:.72rem;color:var(--dim);line-height:1.6}
+.scanmark{display:flex;align-items:center;gap:.7rem;color:var(--green);font-size:.72rem;text-transform:uppercase;letter-spacing:.12em}
+.scanmark:before{content:"";width:8px;height:8px;background:var(--green);box-shadow:0 0 10px var(--green);border-radius:50%}
+footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+[hidden]{display:none!important}
+@media(max-width:480px){header{font-size:.65rem;padding:.85rem 1rem}.box{padding:1rem}main{width:min(100% - 1.5rem,680px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+
+.clue-no{font-size:clamp(3.5rem,18vw,6rem);font-weight:700;line-height:1;margin:.5rem 0;color:var(--amber);text-shadow:0 0 14px rgba(255,178,63,.35);letter-spacing:-.06em}
+.lock-icon{width:44px;height:44px;border:1px solid var(--line);display:grid;place-items:center;color:var(--red);font-size:1.25rem;margin-bottom:1rem}
+#out .box:first-child{border-color:#735421}
+</style></head><body>
+<header><b>Anastomosis / 2026</b><span>Field terminal</span></header>
+<main>
+<div class="tag">Access terminal / 02 <span class="status" id="stat">Locked</span></div>
+<div class="clue-no">CLUE 02</div><p class="sub">Restricted access · Scan authenticated</p>
+<div class="box" id="gate">
+<div class="lock-icon" aria-hidden="true">⌑</div>
+<h2>Authentication required</h2>
+<p>This signal is encrypted. Enter the passphrase earned from the previous stage to decrypt the clue.</p>
+<form id="unlockForm">
+<label for="pw">Passphrase</label>
+<input id="pw" name="password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="err">
+<div class="err" id="err" role="alert" aria-live="polite"></div>
+<button id="go" type="submit">Decrypt clue&nbsp; →</button>
+</form>
+</div>
+<div id="out" hidden>
+<div class="box"><div class="eyebrow">Recovered transmission</div><h2 id="ttl"></h2><p id="txt"></p></div>
+<div class="box" id="rd" hidden><div class="eyebrow">Next-stage key</div><h2 id="rt"></h2><p id="rx"></p>
+<div class="rule"></div><p class="small">Solve the riddle. Your answer is the passphrase for the next clue.</p></div>
+<div class="scanmark">Transmission decrypted</div>
+</div>
+<footer>FO-YAY / ANASTOMOSIS 2026<br>Terminal 02 · Keep this passphrase within your team.</footer>
+</main>
+<script>
+const CLUE_ID = "9zrngwehcnug";
+const form = document.getElementById("unlockForm");
+const button = document.getElementById("go");
+const errorBox = document.getElementById("err");
+let busy = false;
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  button.disabled = true;
+  errorBox.textContent = "Checking credentials...";
+  try {
+    const response = await fetch("/api/unlock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ id: CLUE_ID, password: document.getElementById("pw").value })
+    });
+    if (response.status === 429) {
+      errorBox.textContent = "Too many attempts. Wait a minute and try again.";
+      return;
+    }
+    if (!response.ok) throw new Error("denied");
+    const data = await response.json();
+    document.getElementById("ttl").textContent = data.title || "Clue recovered";
+    document.getElementById("txt").textContent = data.text || "";
+    if (data.riddle) {
+      document.getElementById("rt").textContent = data.rtitle || "Solve to proceed";
+      document.getElementById("rx").textContent = data.riddle;
+      document.getElementById("rd").hidden = false;
+    }
+    document.getElementById("gate").hidden = true;
+    document.getElementById("out").hidden = false;
+    const status = document.getElementById("stat");
+    status.textContent = "Unlocked";
+    status.classList.add("ok");
+  } catch (error) {
+    errorBox.textContent = "ACCESS DENIED. Check the passphrase and try again.";
+    const gate = document.getElementById("gate");
+    gate.classList.remove("shake");
+    void gate.offsetWidth;
+    gate.classList.add("shake");
+  } finally {
+    busy = false;
+    button.disabled = false;
+  }
+});
+</script></body></html>
