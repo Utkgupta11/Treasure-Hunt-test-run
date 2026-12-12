@@ -1,6 +1,19 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
-import { scryptSync, createDecipheriv } from "node:crypto";
+import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
+
+const COOKIE = "foyay_team_session";
+function readSession(req) {
+ const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(COOKIE+"="));
+ if(!raw||!process.env.SESSION_SECRET)return null;
+ const token=raw.slice(COOKIE.length+1),parts=token.split(".");
+ if(!parts[0]||!parts[1])return null;
+ const expected=createHmac("sha256",process.env.SESSION_SECRET).update(parts[0]).digest("base64url");
+ const a=Buffer.from(parts[1]),b=Buffer.from(expected);
+ if(a.length!==b.length||!timingSafeEqual(a,b))return null;
+ try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));if(d.team!=="OC"||!Number.isFinite(d.exp)||d.exp<=Math.floor(Date.now()/1000))return null;return d;}catch{return null;}
+}
+
 
 const DATA = {
  "ze4y38du5m6z": {
@@ -52,6 +65,8 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ ok: false });
   }
+
+  if (!readSession(req)) return res.status(403).json({ ok: false, reason: "team_session_required" });
 
   const forwarded = req.headers["x-forwarded-for"];
   const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || "unknown").split(",")[0]).trim();
