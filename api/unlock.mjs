@@ -3,15 +3,22 @@
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
 
 const COOKIE = "foyay_team_session";
-function readSession(req) {
- const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(COOKIE+"="));
+const ORG_COOKIE = "foyay_organiser_session";
+function readCookie(req,name) {
+ const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"="));
  if(!raw||!process.env.SESSION_SECRET)return null;
- const token=raw.slice(COOKIE.length+1),parts=token.split(".");
+ const token=raw.slice(name.length+1),parts=token.split(".");
  if(!parts[0]||!parts[1])return null;
  const expected=createHmac("sha256",process.env.SESSION_SECRET).update(parts[0]).digest("base64url");
  const a=Buffer.from(parts[1]),b=Buffer.from(expected);
  if(a.length!==b.length||!timingSafeEqual(a,b))return null;
- try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));if(d.team!=="OC"||!Number.isFinite(d.exp)||d.exp<=Math.floor(Date.now()/1000))return null;return d;}catch{return null;}
+ try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));if(!Number.isFinite(d.exp)||d.exp<=Math.floor(Date.now()/1000))return null;return d;}catch{return null;}
+}
+function readSession(req) {
+ const org=readCookie(req,ORG_COOKIE);
+ if(org&&org.role==="organiser")return {...org,isOrganiser:true};
+ const team=readCookie(req,COOKIE);
+ return team&&team.team==="OC"?team:null;
 }
 
 
@@ -76,7 +83,9 @@ export default async function handler(req, res) {
 
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const id = String(body.id || "").slice(0, 40);
-  const pw = String(body.password || "").trim().toLowerCase().slice(0, 200);
+  const organiser = !!(readSession(req)?.isOrganiser);
+  const organiserPasswords = {"ze4y38du5m6z":"welcome","9zrngwehcnug":"bones","nwuypkewxvnd":"psm","vasx7y9u3772":"stethoscope"};
+  const pw = (organiser ? organiserPasswords[id] : String(body.password || "").trim().toLowerCase().slice(0, 200)) || "";
   const known = Object.prototype.hasOwnProperty.call(DATA, id);
   const entry = known ? DATA[id] : DUMMY;
   let out = null;
