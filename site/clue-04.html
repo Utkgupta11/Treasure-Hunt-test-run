@@ -84,12 +84,60 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 .troll-gif-slot{display:grid;place-items:center;min-height:100px;margin:.85rem 0;border:1px dashed rgba(255,106,74,.45);background:rgba(0,0,0,.28);color:#ff9b78;text-align:center;padding:1rem;font-size:.7rem;letter-spacing:.13em}
 .troll-reveal .troll-warning{color:#ffc56f;text-shadow:0 0 18px rgba(255,180,70,.3)}
 @media(prefers-reduced-motion:reduce){.troll-panel:before{animation:none}.troll-progress span{animation:none;transform:scaleX(0)}}
-.organiser-link{color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;font-size:.62rem;letter-spacing:.1em;white-space:nowrap;transition:color .2s,border-color .2s}.organiser-link:hover,.organiser-link:focus-visible{color:var(--green);border-color:var(--green);outline:none}\n</style></head><body>
+.organiser-link{color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;font-size:.62rem;letter-spacing:.1em;white-space:nowrap;transition:color .2s,border-color .2s}.organiser-link:hover,.organiser-link:focus-visible{color:var(--green);border-color:var(--green);outline:none}
+
+/* Mobile and small-screen layout */
+html{min-width:320px}
+body{overflow-x:hidden}
+header{min-width:0;flex-wrap:wrap}
+header>*{min-width:0}
+main{width:min(100% - 1.5rem,680px);padding-left:0;padding-right:0}
+input,button,.button{max-width:100%;font-size:16px}
+.box,.team-login,.intro-visual,.clinical-evidence,.step{min-width:0}
+.box p,.step span,.clinical-evidence span,.clinical-evidence b{overflow-wrap:anywhere}
+.visual-caption{flex-wrap:wrap;align-items:center}
+.mystery-layer{flex-wrap:wrap;align-items:center}
+.troll-screen{padding:calc(.75rem + env(safe-area-inset-top)) calc(.75rem + env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) calc(.75rem + env(safe-area-inset-left));overflow-y:auto;align-items:center}
+.troll-panel{width:min(100%,620px);max-height:calc(100svh - 1.5rem);overflow-y:auto;padding:clamp(.9rem,4vw,1.5rem)}
+.troll-meta,.troll-footer{flex-wrap:wrap;align-items:center}
+.troll-warning{overflow-wrap:anywhere;font-size:clamp(1.8rem,9vw,3.4rem)}
+.troll-title,.troll-message,.troll-log{overflow-wrap:anywhere}
+@media(max-width:600px){
+ header{font-size:.64rem;line-height:1.5;padding:.8rem 1rem;gap:.5rem}
+ header b,.header-code{max-width:100%;overflow-wrap:anywhere}
+ main{width:calc(100% - 1.5rem);padding-top:2rem;padding-bottom:2.5rem}
+ main::before{left:0}main::after{right:0}
+ h1{font-size:clamp(2.5rem,15vw,4.2rem);overflow-wrap:anywhere}
+ .clue-no{font-size:clamp(3.1rem,18vw,5rem)}
+ .sub{font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+ .box,.team-login{padding:1rem}
+ .box p{font-size:.92rem;overflow-wrap:anywhere}
+ .clinical-evidence{align-items:flex-start;flex-direction:column;gap:.55rem;font-size:.62rem}
+ .mystery-layer{align-items:flex-start;flex-direction:column;gap:.55rem}
+ .steps{grid-template-columns:1fr}
+ .step{min-height:0}
+ button,.button{width:100%;min-height:46px;text-align:center}
+ input{min-height:46px}
+ .troll-screen{place-items:center}
+ .troll-panel{max-height:calc(100svh - 1rem)}
+ .troll-log{min-height:80px;font-size:.72rem}
+ .troll-footer{font-size:.58rem}
+ .ecg-strip{height:28px}
+ .intro-visual{overflow:hidden}
+ .visual-caption{font-size:.56rem;line-height:1.5}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .troll-screen{align-items:start}
+ .troll-panel{max-height:calc(100svh - 1rem)}
+}
+
+</style></head><body>
 <header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span><a class="organiser-link" href="/organiser.html" aria-label="Organising committee access">COMMITTEE ACCESS ↗</a></header>
 <main>
 <div class="tag">Access terminal / 04 <span class="status" id="stat">Locked</span></div>
 <div class="clue-no">CLUE 04</div><p class="sub">Team OC — Clue 4</p>
-<div class="mystery-layer" aria-hidden="true"><span><i class="signal-dot"></i>Encrypted channel</span><strong>CASE FILE // 04</strong><span>Do not share</span></div>\n<div class="clinical-evidence" aria-label="Medical investigation case file"><span class="medical-seal">✚ MED-ARCHIVE</span><span>Specimen log // 04</span><b>Evidence sealed</b></div><svg class="ecg-strip" viewBox="0 0 640 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H90 L105 18 L116 7 L128 29 L142 2 L158 18 H250 L266 18 L278 12 L290 23 L302 18 H410 L425 18 L438 5 L451 29 L465 18 H640"/></svg>
+<div class="mystery-layer" aria-hidden="true"><span><i class="signal-dot"></i>Encrypted channel</span><strong>CASE FILE // 04</strong><span>Do not share</span></div>
+<div class="clinical-evidence" aria-label="Medical investigation case file"><span class="medical-seal">✚ MED-ARCHIVE</span><span>Specimen log // 04</span><b>Evidence sealed</b></div><svg class="ecg-strip" viewBox="0 0 640 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H90 L105 18 L116 7 L128 29 L142 2 L158 18 H250 L266 18 L278 12 L290 23 L302 18 H410 L425 18 L438 5 L451 29 L465 18 H640"/></svg>
 <div class="box anatomy-grid" id="gate">
 <div class="lock-icon" aria-hidden="true">⌑</div>
 <h2>Authentication required</h2>
