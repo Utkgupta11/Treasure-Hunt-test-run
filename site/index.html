@@ -53,7 +53,7 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 .specimen-mark{color:var(--red);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;border-left:2px solid var(--red);padding-left:.6rem}
 .anatomy-grid{background-image:linear-gradient(rgba(143,214,148,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(143,214,148,.035) 1px,transparent 1px);background-size:18px 18px}
 @media(prefers-reduced-motion:reduce){.ecg-strip path{animation:none;stroke-dashoffset:0}}
-</style></head><body>
+.intro-visual{position:relative;margin:1.1rem 0 1.4rem;border:1px solid rgba(143,214,148,.35);background:#0b100b;box-shadow:0 0 28px rgba(143,214,148,.07)}.intro-visual svg{display:block;width:100%;height:auto}.visual-caption{display:flex;justify-content:space-between;gap:1rem;padding:.55rem .7rem;color:var(--green);font-size:.62rem;letter-spacing:.12em;border-top:1px solid rgba(143,214,148,.2)}.visual-caption span{color:var(--dim)}.team-login{margin:1.2rem 0;padding:1.2rem;border:1px solid rgba(143,214,148,.45);background:linear-gradient(145deg,rgba(19,29,18,.92),rgba(20,15,9,.96))}.team-login h2{margin:0;color:var(--green);font-size:.85rem;letter-spacing:.12em}.team-login p{color:var(--dim);font-size:.75rem;line-height:1.5}.team-login button{width:100%}.team-login .err{color:var(--red);min-height:1.4em;font-size:.75rem;margin-top:.65rem}</style></head><body>
 <header><b>Anastomosis / 2026</b><span>Field terminal · 00</span></header>
 <main>
 <div class="tag">Access terminal / 00 <span class="status ok">Online</span></div>
@@ -68,7 +68,10 @@ Each terminal is protected. Enter the passphrase you have earned to reveal its c
 <div class="step"><strong>02 / SCAN</strong><span>Scan it with your phone camera to open the clue terminal.</span></div>
 <div class="step"><strong>03 / UNLOCK</strong><span>Enter your passphrase. Read, solve, and move on.</span></div>
 </div>
-<div style="text-align:center;margin:1.6rem 0 1rem"><a class="button" href="/clue-01.html">START TREASURE HUNT →</a><p class="small" style="margin-top:.7rem">Your initial passphrase is provided with Clue 1.</p></div>
+<section class="team-login anatomy-grid"><h2>TEAM AUTHENTICATION // OC</h2><p>Enter the shared access code issued to your team. Each member enters it once on their own device. Access remains active for 3 hours on that device.</p><form id="teamLoginForm"><label for="teamCode">Team access code</label><input id="teamCode" name="code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="teamLoginError"><div class="err" id="teamLoginError" role="alert" aria-live="polite"></div><button id="teamLoginButton" type="submit">ENTER INVESTIGATION →</button></form></section><p class="small" style="text-align:center">One code per team · One session per device · Session expires after 3 hours.</p>
 <p class="small">Do not share passphrases. Keep your team together and respect restricted campus areas.</p>
 <footer>ANASTOMOSIS 2026 · FO-YAY<br>Unauthorized access attempts are rate-limited.</footer>
-</main></body></html>
+</main><script>
+(async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(r.ok)location.replace("/clue-01.html");}catch(_){} })();
+document.getElementById("teamLoginForm").addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){err.textContent="ACCESS DENIED. Check the team code and try again.";return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();location.replace("/clue-01.html");}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
+</script></body></html>
