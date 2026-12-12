@@ -6,9 +6,23 @@
 *{box-sizing:border-box}
 html,body{min-height:100%;margin:0}
 body{background:radial-gradient(ellipse at center,#221a0f 0%,var(--bg) 72%);color:var(--amber);font-family:"Courier New",ui-monospace,monospace;letter-spacing:.035em}
+body::before{content:"";position:fixed;left:0;right:0;top:-15%;height:2px;pointer-events:none;z-index:4;background:linear-gradient(90deg,transparent,rgba(143,214,148,.7),transparent);box-shadow:0 0 18px rgba(143,214,148,.35);animation:signalSweep 9s linear infinite}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.19) 0 1px,transparent 1px 3px)}
+@keyframes signalSweep{0%{top:-15%}100%{top:115%}}
 header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);font-size:.75rem;text-transform:uppercase;color:var(--dim);letter-spacing:.12em}
 header b{color:var(--amber);font-weight:400}
+.header-code{color:var(--green);font-size:.65rem;letter-spacing:.16em;text-align:right}
+main{position:relative}
+main::before,main::after{content:"";position:absolute;width:24px;height:24px;pointer-events:none;opacity:.7}
+main::before{top:1.2rem;left:-.7rem;border-top:1px solid var(--green);border-left:1px solid var(--green)}
+main::after{bottom:1.2rem;right:-.7rem;border-bottom:1px solid var(--green);border-right:1px solid var(--green)}
+.mystery-layer{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:-.7rem 0 1.5rem;padding:.55rem .7rem;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);color:var(--dim);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase}
+.mystery-layer strong{color:var(--green);font-weight:700}
+.signal-dot{display:inline-block;width:6px;height:6px;margin-right:.45rem;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);animation:pulseSignal 1.8s ease-in-out infinite}
+@keyframes pulseSignal{50%{opacity:.25;box-shadow:0 0 2px var(--green)}}
+.lock-icon{position:relative}
+.lock-icon::after{content:"";position:absolute;inset:-5px;border:1px dashed rgba(255,106,74,.28);transform:rotate(45deg)}
+@media(prefers-reduced-motion:reduce){body::before,.signal-dot{animation:none}}
 main{width:min(100% - 2rem,680px);margin:0 auto;padding:clamp(2rem,7vw,4rem) 0 4rem}
 .tag{font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:.14em}
 .status{color:var(--red)}.status.ok{color:var(--green)}
@@ -40,10 +54,11 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 .lock-icon{width:44px;height:44px;border:1px solid var(--line);display:grid;place-items:center;color:var(--red);font-size:1.25rem;margin-bottom:1rem}
 #out .box:first-child{border-color:#735421}
 </style></head><body>
-<header><b>Anastomosis / 2026</b><span>Field terminal</span></header>
+<header><b>Anastomosis / 2026</b><span>Field terminal</span><span class="header-code">SIGNAL // CLASSIFIED</span></header>
 <main>
 <div class="tag">Access terminal / 01 <span class="status" id="stat">Locked</span></div>
 <div class="clue-no">CLUE 01</div><p class="sub">Team OC — Clue 1</p>
+<div class="mystery-layer" aria-hidden="true"><span><i class="signal-dot"></i>Encrypted channel</span><strong>CASE FILE // 01</strong><span>Do not share</span></div>
 <div class="box" id="gate">
 <div class="lock-icon" aria-hidden="true">⌑</div>
 <h2>Authentication required</h2>
