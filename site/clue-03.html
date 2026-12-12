@@ -53,13 +53,24 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 .clue-no{font-size:clamp(3.5rem,18vw,6rem);font-weight:700;line-height:1;margin:.5rem 0;color:var(--amber);text-shadow:0 0 14px rgba(255,178,63,.35);letter-spacing:-.06em}
 .lock-icon{width:44px;height:44px;border:1px solid var(--line);display:grid;place-items:center;color:var(--red);font-size:1.25rem;margin-bottom:1rem}
 #out .box:first-child{border-color:#735421}
+
+/* Medical-forensics mystery layer */
+.clinical-evidence{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:0 0 1.2rem;padding:.7rem .8rem;border:1px solid rgba(143,214,148,.25);background:linear-gradient(90deg,rgba(143,214,148,.055),rgba(255,106,74,.035));color:var(--dim);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase}
+.clinical-evidence b{color:var(--red);font-weight:700}
+.medical-seal{display:inline-flex;align-items:center;gap:.4rem;color:var(--green);border:1px solid rgba(143,214,148,.4);padding:.3rem .45rem;transform:rotate(-2deg)}
+.ecg-strip{display:block;width:100%;height:34px;margin:.75rem 0 0;opacity:.75}
+.ecg-strip path{fill:none;stroke:var(--green);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:320;stroke-dashoffset:320;animation:ecgTrace 4.5s linear infinite}
+@keyframes ecgTrace{0%{stroke-dashoffset:320}75%,100%{stroke-dashoffset:0}}
+.specimen-mark{color:var(--red);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;border-left:2px solid var(--red);padding-left:.6rem}
+.anatomy-grid{background-image:linear-gradient(rgba(143,214,148,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(143,214,148,.035) 1px,transparent 1px);background-size:18px 18px}
+@media(prefers-reduced-motion:reduce){.ecg-strip path{animation:none;stroke-dashoffset:0}}
 </style></head><body>
 <header><b>Anastomosis / 2026</b><span>Field terminal</span><span class="header-code">SIGNAL // CLASSIFIED</span></header>
 <main>
 <div class="tag">Access terminal / 03 <span class="status" id="stat">Locked</span></div>
 <div class="clue-no">CLUE 03</div><p class="sub">Team OC — Clue 3</p>
-<div class="mystery-layer" aria-hidden="true"><span><i class="signal-dot"></i>Encrypted channel</span><strong>CASE FILE // 03</strong><span>Do not share</span></div>
-<div class="box" id="gate">
+<div class="mystery-layer" aria-hidden="true"><span><i class="signal-dot"></i>Encrypted channel</span><strong>CASE FILE // 03</strong><span>Do not share</span></div>\n<div class="clinical-evidence" aria-label="Medical investigation case file"><span class="medical-seal">✚ MED-ARCHIVE</span><span>Specimen log // 03</span><b>Evidence sealed</b></div><svg class="ecg-strip" viewBox="0 0 640 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H90 L105 18 L116 7 L128 29 L142 2 L158 18 H250 L266 18 L278 12 L290 23 L302 18 H410 L425 18 L438 5 L451 29 L465 18 H640"/></svg>
+<div class="box anatomy-grid" id="gate">
 <div class="lock-icon" aria-hidden="true">⌑</div>
 <h2>Authentication required</h2>
 <p>This signal is encrypted. Enter the passphrase earned from the previous stage to decrypt the clue.</p>
