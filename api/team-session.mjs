@@ -11,8 +11,6 @@ function readCookie(req,name){
 export default function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type","application/json; charset=utf-8");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false});}
- const org=readCookie(req,"foyay_organiser_session");
- if(org&&org.role==="organiser")return res.status(200).json({ok:true,role:"organiser",expiresAt:org.exp});
  const team=readCookie(req,"foyay_team_session");
  if(team&&team.team==="OC")return res.status(200).json({ok:true,role:"team",team:team.team,expiresAt:team.exp});
  return res.status(401).json({ok:false});
