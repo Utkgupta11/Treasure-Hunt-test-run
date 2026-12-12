@@ -1,7 +1,7 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
-import { recordUnlock } from "./_db.mjs";
+import { recordUnlock } from "../lib/progress-db.mjs";
 
 const COOKIE = "foyay_team_session";
 const ORG_COOKIE = "foyay_organiser_session";
