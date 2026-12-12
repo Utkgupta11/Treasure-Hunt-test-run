@@ -97,6 +97,20 @@ export default async function handler(req, res) {
   }
   if (!readTeamSession(req)) return res.status(403).json({ ok: false, reason: "team_session_required" });
 
+  // Clue 1 is the starting clue: the team access code is its only gate.
+  // The riddle displayed with Clue 1 supplies the password for Clue 2.
+  if (body.action === "initial-clue") {
+    if (String(body.id || "") !== "ze4y38du5m6z") return res.status(400).json({ok:false});
+    const firstClue = decryptClue("ze4y38du5m6z", "welcome");
+    if (!firstClue) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
+    try { await recordUnlock("OC", "ze4y38du5m6z", 1); }
+    catch (error) {
+      console.error("Progress persistence failed:", error?.message || "database error");
+      return res.status(503).json({ok:false,reason:"progress_store_unavailable"});
+    }
+    return res.status(200).json({ok:true,...firstClue});
+  }
+
   const forwarded = req.headers["x-forwarded-for"];
   const ip = (Array.isArray(forwarded) ? forwarded[0] : String(forwarded || "unknown").split(",")[0]).trim();
   if (isRateLimited(ip || "unknown")) {
