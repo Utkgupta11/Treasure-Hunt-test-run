@@ -1,6 +1,7 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
+import { recordUnlock } from "./_db.mjs";
 
 const COOKIE = "foyay_team_session";
 const ORG_COOKIE = "foyay_organiser_session";
@@ -124,6 +125,14 @@ export default async function handler(req, res) {
   if (!known || !out) {
     await sleep(700);
     return res.status(401).json({ ok: false });
+  }
+
+  try {
+    const clueNumber = Object.keys(DATA).indexOf(id) + 1;
+    await recordUnlock("OC", id, clueNumber);
+  } catch (error) {
+    console.error("Progress persistence failed:", error?.message || "database error");
+    return res.status(503).json({ ok: false, reason: "progress_store_unavailable" });
   }
 
   return res.status(200).json({ ok: true, ...out });
