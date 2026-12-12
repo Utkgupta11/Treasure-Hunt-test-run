@@ -179,7 +179,32 @@ const errorBox = document.getElementById("err");
 let busy = false;
 let trollActive = false;
 let attemptAudioContext = null;
+
 let trollTimers = [];
+
+// Clue 1 is automatically delivered after team-code authentication.
+// Its displayed riddle provides the password required at the Clue 2 QR.
+(async()=>{
+  const gate=document.getElementById("gate");
+  const status=document.getElementById("stat");
+  document.getElementById("err").textContent="Retrieving your starting clue...";
+  try{
+    const response=await fetch("/api/unlock",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({action:"initial-clue",id:CLUE_ID})});
+    if(response.status===403){location.replace("/");return;}
+    if(!response.ok)throw new Error("initial clue unavailable");
+    const data=await response.json();
+    document.getElementById("ttl").textContent=data.title||"Clue recovered";
+    document.getElementById("txt").textContent=data.text||"";
+    if(data.riddle){
+      document.getElementById("rt").textContent=data.rtitle||"Solve to proceed";
+      document.getElementById("rx").textContent=data.riddle;
+      document.getElementById("rd").hidden=false;
+    }
+    gate.hidden=true;
+    document.getElementById("out").hidden=false;
+    status.textContent="Unlocked";status.classList.add("ok");
+  }catch(_){document.getElementById("err").textContent="Could not retrieve Clue 1. Refresh the page or re-enter your team access code.";}
+})();
 
 function prepareAudioFromGesture() {
   try {
