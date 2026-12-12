@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getTeamProgress } from "./_db.mjs";
+import { getTeamProgress } from "../lib/progress-db.mjs";
 function readOrganiser(req){
  const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith("foyay_organiser_session="));
  if(!raw||!process.env.SESSION_SECRET)return false;
