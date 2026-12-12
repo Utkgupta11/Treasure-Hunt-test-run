@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getTeamProgress } from "../lib/progress-db.mjs";
+import { getTeamProgress, getTrollStats } from "../lib/progress-db.mjs";
 function readOrganiser(req){
  const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith("foyay_organiser_session="));
  if(!raw||!process.env.SESSION_SECRET)return false;
@@ -14,6 +14,6 @@ export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false});}
  if(!readOrganiser(req))return res.status(403).json({ok:false,reason:"organiser_session_required"});
- try{const teams=await getTeamProgress();return res.status(200).json({ok:true,teams});}
+ try{const [teams,trolls]=await Promise.all([getTeamProgress(),getTrollStats()]);return res.status(200).json({ok:true,teams,trolls});}
  catch(error){console.error("Progress query failed:",error?.message||"database error");return res.status(503).json({ok:false,reason:"progress_store_unavailable"});}
 }
