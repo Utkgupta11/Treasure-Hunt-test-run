@@ -65,7 +65,7 @@ input,button,.link{max-width:100%;font-size:16px}
 
 </style></head><body><header>ANASTOMOSIS 2026 // ORGANISING COMMITTEE TERMINAL</header><main><div class="tag">✚ Restricted access // Staff credentials</div><h1>ORGANISER<br>CONTROL</h1><p class="muted">Shared organising committee access. Login is kept only for this browser session; closing the browser ends access.</p>
 <section id="login" class="panel"><h2>Committee authentication</h2><p class="muted">Reached the wrong terminal? <a class="link" href="/" style="margin-top:.25rem">← RETURN TO TEAM ACCESS</a></p><form id="form"><label for="password">Organiser password</label><input id="password" type="password" autocomplete="current-password" required><div class="error" id="error" role="alert"></div><button id="submit" type="submit">AUTHORISE ACCESS →</button></form></section>
-<section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="notice"><b>Live progress monitoring:</b> Not yet connected in this test run. Tracking all 12 teams requires shared persistent storage and team-specific unlock events.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
+<section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="panel"><h2>Live team progress // persistent record</h2><p class="muted">Refreshes automatically every 10 seconds. Progress is saved independently of the 5-minute team login session.</p><div id="progressStatus" class="muted" role="status">Connecting to the progress database...</div><div id="teamProgress" class="grid"></div></div><div class="notice"><b>Team configuration:</b> This test build currently tracks Team OC. The remaining 11 teams will appear once their access codes and clue routes are configured.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
 
 <div class="troll-screen" id="organiserTroll" hidden role="alertdialog" aria-modal="true" aria-labelledby="organiserTrollWarning"><section class="troll-panel" id="organiserTrollPanel"><div class="emergency-banner" role="status"><span class="emergency-light" aria-hidden="true"></span> EMERGENCY ALERT <span class="emergency-light" aria-hidden="true"></span></div><div class="troll-meta"><span>✚ MED-ARCHIVE // COMMITTEE INCIDENT</span><span id="organiserTrollTimer">10s</span></div><div class="troll-warning" id="organiserTrollWarning">ORGANISER ACCESS DENIED</div><h2 class="troll-title" id="organiserTrollTitle">Running credential forensics...</h2><p class="troll-message" id="organiserTrollMessage">The submitted committee password has been flagged for clinical review.</p><div class="troll-log" aria-live="polite"><div id="organiserTrollLog">Cross-checking restricted committee records...</div></div><div class="troll-gif-slot" id="organiserTrollGif" hidden>GIF SLOT // AWAITING YOUR ANIMATION</div><div class="troll-progress"><span></span></div><div class="troll-footer"><span>Committee incident // FO-YAY</span><span>Return to login in 10 seconds</span></div></section></div>
 <script>
@@ -103,6 +103,36 @@ function playOrganiserWarning(){
 }
 function showOrganiserTroll(){organiserTrollActive=true;const screen=document.getElementById("organiserTroll"),panel=document.getElementById("organiserTrollPanel"),log=document.getElementById("organiserTrollLog"),timer=document.getElementById("organiserTrollTimer");screen.hidden=false;document.getElementById("error").textContent="";playOrganiserWarning();const lines=["Cross-checking restricted committee records...","Comparing password with the organiser archive...","Consulting the Department of Suspicious Credentials...","Running a second opinion on your typing...","Final review: these credentials are clinically unconvincing."];let line=0;log.textContent=lines[0];organiserTrollTimers.push(setInterval(()=>{line=Math.min(line+1,lines.length-1);log.textContent=lines[line];},950));organiserTrollTimers.push(setTimeout(()=>{panel.classList.add("troll-reveal");document.getElementById("organiserTrollWarning").textContent="DIAGNOSIS: NOT ON THE LIST!";document.getElementById("organiserTrollTitle").textContent="The Medical Board Has Reached a Verdict";document.getElementById("organiserTrollMessage").textContent="Your committee credentials have been prescribed a second opinion. Even the stethoscope refuses to authorise this login.";log.textContent="CASE NOTE: Investigator confidence remains dangerously high.";document.getElementById("organiserTrollGif").textContent="YOUR FUNNY GIF WILL APPEAR HERE";document.getElementById("organiserTrollGif").hidden=false;},5000));const started=Date.now();organiserTrollTimers.push(setInterval(()=>{timer.textContent=Math.max(0,10-Math.floor((Date.now()-started)/1000))+"s";},200));organiserTrollTimers.push(setTimeout(()=>{organiserTrollTimers.forEach(id=>{clearTimeout(id);clearInterval(id);});closeOrganiserAudio();window.location.reload();},10000));}
 
+function formatProgressTime(value){
+ if(!value)return "No activity yet";
+ const d=new Date(value);
+ return Number.isNaN(d.getTime())?"Unknown":d.toLocaleString();
+}
+async function loadProgress(){
+ const status=document.getElementById("progressStatus"),target=document.getElementById("teamProgress");
+ try{
+  const r=await fetch("/api/progress",{cache:"no-store"});
+  if(r.status===403){status.textContent="Organiser session expired. Sign in again.";return;}
+  if(!r.ok)throw new Error("Progress unavailable");
+  const data=await r.json();status.textContent="Last refreshed: "+new Date().toLocaleTimeString()+" // "+data.teams.length+" configured team(s)";
+  target.innerHTML="";
+  if(!data.teams.length){status.textContent="No team activity recorded yet.";return;}
+  for(const team of data.teams){
+   const card=document.createElement("article");card.className="tile";
+   const name=document.createElement("b");name.textContent=team.teamName;
+   const count=document.createElement("p");count.textContent="CLUES UNLOCKED: "+team.unlockedCount+" / 4";
+   const bar=document.createElement("div");bar.style.cssText="height:7px;background:#392d18;margin:.7rem 0;overflow:hidden";
+   const fill=document.createElement("span");fill.style.cssText="display:block;height:100%;width:"+Math.min(100,team.unlockedCount/4*100)+"%;background:var(--green)";
+   bar.appendChild(fill);
+   const state=document.createElement("p");state.textContent=team.unlockedCount>=4?"STATUS: COMPLETE":"STATUS: IN PROGRESS";
+   state.style.color=team.unlockedCount>=4?"var(--green)":"var(--amber)";
+   const last=document.createElement("p");last.className="muted";last.textContent="LAST ACTIVITY: "+formatProgressTime(team.lastActivityAt);
+   card.append(name,count,bar,state,last);target.appendChild(card);
+  }
+ }catch(_){status.textContent="Could not load live progress. Check the database connection and refresh.";}
+}
+let progressRefreshTimer=null;
+function startProgressRefresh(){loadProgress();if(progressRefreshTimer)clearInterval(progressRefreshTimer);progressRefreshTimer=setInterval(loadProgress,10000);}
 async function loadClues(){
  const target=document.getElementById("clues");
  try{
@@ -132,7 +162,7 @@ document.getElementById("form").addEventListener("submit",async e=>{
   if(r.status===401){showOrganiserTroll();return;}
   else if(r.status===429)err.textContent="Too many attempts. Wait one minute.";
   else if(!r.ok)err.textContent="Organiser login is not configured. Contact the site administrator.";
-  else{document.getElementById("login").hidden=true;document.getElementById("dashboard").hidden=false;await loadClues();}
+  else{document.getElementById("login").hidden=true;document.getElementById("dashboard").hidden=false;await loadClues();startProgressRefresh();}
  }catch(_){err.textContent="Connection issue. Please retry.";}
  finally{b.disabled=false;}
 });
