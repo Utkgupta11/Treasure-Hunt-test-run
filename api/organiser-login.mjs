@@ -12,6 +12,6 @@ export default async function handler(req,res){
  if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){await new Promise(r=>setTimeout(r,650));return res.status(401).json({ok:false});}
  const payload=Buffer.from(JSON.stringify({role:"organiser",exp:Math.floor(Date.now()/1000)+MAX_AGE})).toString("base64url");
  const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
- res.setHeader("Set-Cookie","foyay_organiser_session="+payload+"."+signature+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+MAX_AGE);
+ res.setHeader("Set-Cookie",["foyay_organiser_session="+payload+"."+signature+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+MAX_AGE,"foyay_team_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"]);
  return res.status(200).json({ok:true,expiresIn:MAX_AGE});
 }
