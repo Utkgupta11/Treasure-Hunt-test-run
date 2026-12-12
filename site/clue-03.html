@@ -123,6 +123,7 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
   </section>
 </div>
 <script>
+(async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(!r.ok)location.replace("/");}catch(_){location.replace("/");}})();
 const CLUE_ID = "nwuypkewxvnd";
 const form = document.getElementById("unlockForm");
 const button = document.getElementById("go");
@@ -246,6 +247,7 @@ form.addEventListener("submit", async (event) => {
       cache: "no-store",
       body: JSON.stringify({ id: CLUE_ID, password: document.getElementById("pw").value })
     });
+    if (response.status === 403) { window.location.replace("/"); return; }
     if (response.status === 429) {
       errorBox.textContent = "Too many attempts. Wait a minute and try again.";
       closeAttemptAudio();
