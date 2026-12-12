@@ -31,6 +31,38 @@
 @keyframes emergencyBanner{0%,100%{background:#e00000}50%{background:#650000}}
 @keyframes emergencyBeacon{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.18;transform:scale(.72)}}
 @media(prefers-reduced-motion:reduce){.troll-screen,.emergency-banner,.emergency-light{animation:none}.troll-screen{background:#500000}.emergency-banner{background:#d00000}.emergency-light{opacity:1}}
+
+/* Mobile and small-screen layout */
+html{min-width:320px}
+body{overflow-x:hidden}
+header{overflow-wrap:anywhere}
+main{width:min(100% - 1.5rem,760px);padding-left:0;padding-right:0}
+input,button,.link{max-width:100%;font-size:16px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.troll-screen{padding:calc(.75rem + env(safe-area-inset-top)) calc(.75rem + env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) calc(.75rem + env(safe-area-inset-left));overflow-y:auto;align-items:center}
+.troll-panel{width:min(100%,620px);max-height:calc(100svh - 1.5rem);overflow-y:auto;padding:clamp(.9rem,4vw,1.5rem)}
+.troll-meta,.troll-footer{flex-wrap:wrap;align-items:center}
+.troll-warning{overflow-wrap:anywhere;font-size:clamp(1.8rem,9vw,3.4rem)}
+.troll-title,.troll-message,.troll-log{overflow-wrap:anywhere}
+@media(max-width:600px){
+ header{font-size:.65rem;line-height:1.5;padding:.8rem 1rem}
+ main{width:calc(100% - 1.5rem);padding-top:2rem}
+ h1{font-size:clamp(2.35rem,13vw,4rem);overflow-wrap:anywhere}
+ .panel,.tile{padding:1rem}
+ .grid{grid-template-columns:1fr}
+ button,.link{width:100%;min-height:44px;text-align:center}
+ .emergency-banner{gap:.45rem;padding:.75rem .35rem;font-size:clamp(.82rem,4vw,1.1rem);letter-spacing:.08em}
+ .emergency-light{width:12px;height:12px;flex-basis:12px}
+ .troll-screen{place-items:center}
+ .troll-panel{max-height:calc(100svh - 1rem)}
+ .troll-log{min-height:80px;font-size:.72rem}
+ .troll-footer{font-size:.58rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .troll-screen{align-items:start}
+ .troll-panel{max-height:calc(100svh - 1rem)}
+}
+
 </style></head><body><header>ANASTOMOSIS 2026 // ORGANISING COMMITTEE TERMINAL</header><main><div class="tag">✚ Restricted access // Staff credentials</div><h1>ORGANISER<br>CONTROL</h1><p class="muted">Shared organising committee access. Login is kept only for this browser session; closing the browser ends access.</p>
 <section id="login" class="panel"><h2>Committee authentication</h2><p class="muted">Reached the wrong terminal? <a class="link" href="/" style="margin-top:.25rem">← RETURN TO TEAM ACCESS</a></p><form id="form"><label for="password">Organiser password</label><input id="password" type="password" autocomplete="current-password" required><div class="error" id="error" role="alert"></div><button id="submit" type="submit">AUTHORISE ACCESS →</button></form></section>
 <section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="notice"><b>Live progress monitoring:</b> Not yet connected in this test run. Tracking all 12 teams requires shared persistent storage and team-specific unlock events.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
