@@ -1,27 +1,36 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getTeamClueCompletion, recordFoyerVisit, recordTrollVisit } from "../lib/progress-db.mjs";
-function readTeam(req){
- const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith("foyay_team_session="));
+const FOYER_MAX_AGE=20*60;
+function readSignedCookie(req,name){
+ const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"="));
  if(!raw||!process.env.SESSION_SECRET)return null;
- const parts=raw.slice("foyay_team_session=".length).split(".");
+ const parts=raw.slice(name.length+1).split(".");
  if(!parts[0]||!parts[1])return null;
  const expected=createHmac("sha256",process.env.SESSION_SECRET).update(parts[0]).digest("base64url");
  const a=Buffer.from(parts[1]),b=Buffer.from(expected);
  if(a.length!==b.length||!timingSafeEqual(a,b))return null;
- try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));return Number.isFinite(d.exp)&&d.exp>Math.floor(Date.now()/1000)&&typeof d.team==="string"?d:null;}catch{return null;}
+ try{const d=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));return Number.isFinite(d.exp)&&d.exp>Math.floor(Date.now()/1000)?d:null;}catch{return null;}
+}
+function issueFoyerCookie(team){
+ const payload=Buffer.from(JSON.stringify({team,scope:"foyer",exp:Math.floor(Date.now()/1000)+FOYER_MAX_AGE})).toString("base64url");
+ const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
+ return "foyay_foyer_session="+payload+"."+signature+"; Path=/report-to-foyer.html; HttpOnly; Secure; SameSite=Lax; Max-Age="+FOYER_MAX_AGE;
 }
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, private");res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Vary","Cookie");
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false});}
- const team=readTeam(req);if(!team)return res.status(401).json({ok:false,reason:"team_session_required"});
- if(team.team!=="OC")return res.status(403).json({ok:false,reason:"team_not_configured"});
+ const team=readSignedCookie(req,"foyay_team_session");
+ const foyer=readSignedCookie(req,"foyay_foyer_session");
+ const identity=team&&team.team==="OC"?team:foyer&&foyer.team==="OC"&&foyer.scope==="foyer"?foyer:null;
+ if(!identity)return res.status(401).json({ok:false,reason:"team_session_required"});
  try{
-  const completed=await getTeamClueCompletion(team.team);
+  const completed=await getTeamClueCompletion(identity.team);
   if(completed<4){
-   try{await recordTrollVisit(team.team,"Team OC","premature_foyer_access","/report-to-foyer.html",null);}catch(error){console.error("Foyer troll logging failed:",error?.message||"database error");}
+   try{await recordTrollVisit(identity.team,"Team OC","premature_foyer_access","/report-to-foyer.html",null);}catch(error){console.error("Foyer troll logging failed:",error?.message||"database error");}
    return res.status(403).json({ok:false,reason:"four_clues_required",completed,total:4});
   }
-  await recordFoyerVisit(team.team,"Team OC");
-  return res.status(200).json({ok:true,team:"OC",completed:4,announcement:"REPORT TO THE FOYER",instruction:"Please proceed immediately"});
+  if(!(foyer&&foyer.team==="OC"&&foyer.scope==="foyer"))res.setHeader("Set-Cookie",issueFoyerCookie(identity.team));
+  await recordFoyerVisit(identity.team,"Team OC");
+  return res.status(200).json({ok:true,team:"OC",completed:4,foyerExpiresIn:FOYER_MAX_AGE,announcement:"REPORT TO THE FOYER",instruction:"Please proceed immediately"});
  }catch(error){console.error("Foyer access check failed:",error?.message||"database error");return res.status(503).json({ok:false,reason:"progress_store_unavailable"});}
 }
