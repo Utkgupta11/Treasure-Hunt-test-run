@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#130f09">
+<title>Fo-yay · Report to the foyer</title>
+<style>
+:root{--bg:#130f09;--panel:#1b150d;--amber:#ffb23f;--dim:#8a6a33;--line:#4a3718;--green:#8fd694;--pink:#ff4fa3;--pink-soft:#ff9acb}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at center,#221a0f 0%,var(--bg) 72%);color:var(--amber);font-family:"Courier New",ui-monospace,monospace;letter-spacing:.035em;overflow-x:hidden}
+body:before{content:"";position:fixed;left:0;right:0;top:-15%;height:2px;pointer-events:none;z-index:4;background:linear-gradient(90deg,transparent,rgba(143,214,148,.7),transparent);box-shadow:0 0 18px rgba(143,214,148,.35);animation:sweep 9s linear infinite}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.19) 0 1px,transparent 1px 3px)}
+@keyframes sweep{to{top:115%}}
+header{position:relative;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:1rem 1.25rem;border-bottom:1px solid var(--line);font-size:.75rem;text-transform:uppercase;color:var(--dim);letter-spacing:.12em}
+header b{color:var(--amber);font-weight:400}
+.organiser-link{color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:.45rem .6rem;font-size:.62rem;letter-spacing:.1em;white-space:nowrap}
+.organiser-link:hover,.organiser-link:focus-visible{color:var(--green);border-color:var(--green);outline:none}
+main{position:relative;z-index:1;width:min(100% - 2rem,900px);margin:auto;padding:clamp(2rem,7vh,5rem) 0;display:flex;flex-direction:column;justify-content:center}
+.tag{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:.15em;text-align:center}
+.clinical-evidence{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin:1.2rem 0;padding:.7rem .8rem;border:1px solid rgba(143,214,148,.25);background:linear-gradient(90deg,rgba(143,214,148,.055),rgba(255,106,74,.035));color:var(--dim);font-size:.62rem;letter-spacing:.13em;text-transform:uppercase}
+.medical-seal{display:inline-flex;align-items:center;gap:.4rem;color:var(--green);border:1px solid rgba(143,214,148,.4);padding:.3rem .45rem;transform:rotate(-2deg)}
+.signboard{position:relative;margin:clamp(1rem,4vh,2.5rem) auto;width:100%;padding:clamp(1.5rem,6vw,4rem) clamp(1rem,5vw,3rem);text-align:center;border:3px solid var(--pink);background:linear-gradient(145deg,rgba(38,9,27,.97),rgba(13,5,11,.99));box-shadow:0 0 12px rgba(255,79,163,.55),0 0 34px rgba(255,79,163,.32),inset 0 0 28px rgba(255,79,163,.12);animation:neonBlink 1.25s steps(2,end) infinite}
+.signboard:before,.signboard:after{content:"";position:absolute;width:18px;height:18px;border-color:var(--pink-soft);border-style:solid;opacity:.9}
+.signboard:before{top:9px;left:9px;border-width:2px 0 0 2px}
+.signboard:after{right:9px;bottom:9px;border-width:0 2px 2px 0}
+.sign-label{margin:0 0 1rem;color:var(--pink-soft);font-size:clamp(.65rem,2vw,.82rem);font-weight:700;letter-spacing:.24em;text-transform:uppercase;text-shadow:0 0 10px rgba(255,79,163,.75)}
+h1{margin:0;color:#fff0f8;font-size:clamp(2.5rem,10vw,6.8rem);font-weight:900;line-height:.98;letter-spacing:-.055em;text-transform:uppercase;text-shadow:0 0 5px #fff,0 0 14px var(--pink),0 0 32px var(--pink),0 0 60px rgba(255,79,163,.75);overflow-wrap:anywhere}
+.sign-footer{margin:1.2rem 0 0;color:var(--pink-soft);font-size:clamp(.62rem,1.8vw,.78rem);letter-spacing:.2em;text-transform:uppercase}
+.status-line{display:flex;justify-content:center;align-items:center;gap:.6rem;margin-top:1.4rem;color:var(--green);font-size:.65rem;letter-spacing:.14em;text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:dotPulse 1.6s ease-in-out infinite}
+@keyframes dotPulse{50%{opacity:.25}}
+footer{position:relative;z-index:6;margin-top:auto;padding:1rem;text-align:center;border-top:1px solid var(--line);color:var(--dim);font-size:.65rem;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
+@keyframes neonBlink{0%,48%,52%,100%{opacity:1;filter:brightness(1)}49%,51%{opacity:.78;filter:brightness(.78)}}
+@media(max-width:600px){header{font-size:.64rem;padding:.8rem 1rem;gap:.55rem}main{width:calc(100% - 1.5rem);padding:2rem 0}.clinical-evidence{align-items:flex-start;flex-direction:column;gap:.55rem}.signboard{border-width:2px;padding:2rem 1rem}.sign-label{letter-spacing:.16em}.sign-footer{letter-spacing:.12em}}
+@media(prefers-reduced-motion:reduce){body:before,.signboard,.dot{animation:none}.signboard{opacity:1}}
+</style>
+</head>
+<body>
+<header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span><a class="organiser-link" href="/organiser.html" aria-label="Organising committee access">COMMITTEE ACCESS ↗</a></header>
+<main>
+<div class="tag">Campus announcement / Field instruction</div>
+<div class="clinical-evidence"><span class="medical-seal">✚ MED-ARCHIVE</span><span>FO-YAY // ANASTOMOSIS 2026</span><span>Priority message</span></div>
+<section class="signboard" role="status" aria-live="polite">
+<p class="sign-label">Attention · All participants</p>
+<h1>REPORT TO<br>THE FOYER</h1>
+<p class="sign-footer">Please proceed immediately</p>
+</section>
+<div class="status-line"><span class="dot" aria-hidden="true"></span>Announcement active // Follow this instruction</div>
+</main>
+<footer>FO-YAY / ANASTOMOSIS 2026<br>Campus field communication · End of transmission</footer>
+</body>
+</html>
