@@ -117,7 +117,7 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
     <h2 class="troll-title" id="trollTitle">Running credential forensics...</h2>
     <p class="troll-message" id="trollMessage">The submitted passphrase has been flagged for clinical review.</p>
     <div class="troll-log" aria-live="polite"><div id="trollLog">Cross-checking encrypted case records...</div></div>
-    <div class="troll-gif-slot" id="trollGifSlot">GIF SLOT // AWAITING YOUR ANIMATION</div>
+    <div class="troll-gif-slot" id="trollGifSlot" hidden>GIF SLOT // AWAITING YOUR ANIMATION</div>
     <div class="troll-progress"><span></span></div>
     <div class="troll-footer"><span>Case file 03 // Team OC</span><span>Return to terminal in 10 seconds</span></div>
   </section>
@@ -215,6 +215,7 @@ function showWrongPasswordTroll() {
     message.textContent = "Your password has been prescribed a second opinion. Even the stethoscope refuses to verify these credentials.";
     log.textContent = "CASE NOTE: Investigator confidence remains dangerously high.";
     document.getElementById("trollGifSlot").textContent = "YOUR FUNNY GIF WILL APPEAR HERE";
+    document.getElementById("trollGifSlot").hidden = false;
   }, 5000));
 
   const startedAt = Date.now();
