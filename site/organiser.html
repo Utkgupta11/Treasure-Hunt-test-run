@@ -65,7 +65,7 @@ input,button,.link{max-width:100%;font-size:16px}
 
 </style></head><body><header>ANASTOMOSIS 2026 // ORGANISING COMMITTEE TERMINAL</header><main><div class="tag">✚ Restricted access // Staff credentials</div><h1>ORGANISER<br>CONTROL</h1><p class="muted">Shared organising committee access. Login is kept only for this browser session; closing the browser ends access.</p>
 <section id="login" class="panel"><h2>Committee authentication</h2><p class="muted">Reached the wrong terminal? <a class="link" href="/" style="margin-top:.25rem">← RETURN TO TEAM ACCESS</a></p><form id="form"><label for="password">Organiser password</label><input id="password" type="password" autocomplete="current-password" required><div class="error" id="error" role="alert"></div><button id="submit" type="submit">AUTHORISE ACCESS →</button></form></section>
-<section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="panel"><h2>Live team progress // persistent record</h2><p class="muted">Refreshes automatically every 10 seconds. Progress is saved independently of the 5-minute team login session.</p><div id="progressStatus" class="muted" role="status">Connecting to the progress database...</div><div id="teamProgress" class="grid"></div></div><div class="notice"><b>Team configuration:</b> This test build currently tracks Team OC. The remaining 11 teams will appear once their access codes and clue routes are configured.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
+<section id="dashboard" hidden><h2>Organiser console // Test run</h2><div class="panel"><h2>Clue master // Answers & passphrases</h2><p class="muted">Organiser-only reference. Every clue and its passphrase are displayed directly below. No riddle-solving or team clue pathway is required.</p><div id="clues" class="grid"><p class="muted">Decrypting organiser reference...</p></div></div><div class="panel"><h2>Live team progress // persistent record</h2><p class="muted">Refreshes automatically every 10 seconds. Progress is saved independently of the 5-minute team login session.</p><div id="progressStatus" class="muted" role="status">Connecting to the progress database...</div><div id="teamProgress" class="grid"></div></div><div class="panel"><h2>Troll activity // incident register</h2><p class="muted">Every triggered troll is recorded with its team, category, clue/page and timestamp. Refreshes automatically with team progress.</p><div id="trollStatus" class="muted" role="status">Loading troll activity...</div><h3 style="color:var(--amber);font-size:.78rem;margin-top:1.2rem">VISITS BY TEAM & TROLL TYPE</h3><div id="trollSummary" class="grid"></div><h3 style="color:var(--amber);font-size:.78rem;margin-top:1.2rem">RECENT TROLL VISITS</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.72rem;text-align:left"><thead><tr><th style="padding:.55rem;border-bottom:1px solid var(--line)">TIME</th><th style="padding:.55rem;border-bottom:1px solid var(--line)">TEAM</th><th style="padding:.55rem;border-bottom:1px solid var(--line)">TROLL TYPE</th><th style="padding:.55rem;border-bottom:1px solid var(--line)">PAGE</th></tr></thead><tbody id="trollRecent"></tbody></table></div></div><div class="notice"><b>Team configuration:</b> This test build currently tracks Team OC. The remaining 11 teams will appear once their access codes and clue routes are configured.</div><p><a class="link" href="/">Return to team access</a></p></section></main>
 
 <div class="troll-screen" id="organiserTroll" hidden role="alertdialog" aria-modal="true" aria-labelledby="organiserTrollWarning"><section class="troll-panel" id="organiserTrollPanel"><div class="emergency-banner" role="status"><span class="emergency-light" aria-hidden="true"></span> EMERGENCY ALERT <span class="emergency-light" aria-hidden="true"></span></div><div class="troll-meta"><span>✚ MED-ARCHIVE // COMMITTEE INCIDENT</span><span id="organiserTrollTimer">10s</span></div><div class="troll-warning" id="organiserTrollWarning">ORGANISER ACCESS DENIED</div><h2 class="troll-title" id="organiserTrollTitle">Running credential forensics...</h2><p class="troll-message" id="organiserTrollMessage">The submitted committee password has been flagged for clinical review.</p><div class="troll-log" aria-live="polite"><div id="organiserTrollLog">Cross-checking restricted committee records...</div></div><div class="troll-gif-slot" id="organiserTrollGif" hidden>GIF SLOT // AWAITING YOUR ANIMATION</div><div class="troll-progress"><span></span></div><div class="troll-footer"><span>Committee incident // FO-YAY</span><span>Return to login in 10 seconds</span></div></section></div>
 <script>
@@ -129,7 +129,29 @@ async function loadProgress(){
    const last=document.createElement("p");last.className="muted";last.textContent="LAST ACTIVITY: "+formatProgressTime(team.lastActivityAt);
    card.append(name,count,bar,state,last);target.appendChild(card);
   }
+  renderTrollActivity(data.trolls||{summary:[],recent:[]});
  }catch(_){status.textContent="Could not load live progress. Check the database connection and refresh.";}
+}
+function renderTrollActivity(trolls){
+ const status=document.getElementById("trollStatus"),summary=document.getElementById("trollSummary"),recent=document.getElementById("trollRecent");
+ summary.innerHTML="";recent.innerHTML="";
+ const total=(trolls.summary||[]).reduce((n,x)=>n+Number(x.visits||0),0);
+ status.textContent="RECORDED TROLL TRIGGERS: "+total+" // Showing latest "+(trolls.recent||[]).length+" visits";
+ if(!(trolls.summary||[]).length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No troll visits recorded yet.";summary.appendChild(empty);}
+ for(const item of (trolls.summary||[])){
+  const card=document.createElement("article");card.className="tile";
+  const heading=document.createElement("b");heading.textContent=item.teamName;
+  const kind=document.createElement("p");kind.textContent=item.trollType.replaceAll("_"," ").toUpperCase();
+  const count=document.createElement("p");count.textContent="VISITS: "+item.visits;count.style.color="var(--green)";
+  card.append(heading,kind,count);summary.appendChild(card);
+ }
+ if(!(trolls.recent||[]).length){const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="No troll visits recorded.";cell.style.padding=".7rem";row.appendChild(cell);recent.appendChild(row);}
+ for(const item of (trolls.recent||[])){
+  const row=document.createElement("tr");
+  const values=[formatProgressTime(item.visitedAt),item.teamName,item.trollType.replaceAll("_"," ").toUpperCase(),item.clueNumber?"CLUE "+item.clueNumber:(item.pagePath||"—")];
+  for(const value of values){const cell=document.createElement("td");cell.textContent=value;cell.style.cssText="padding:.55rem;border-bottom:1px solid var(--line);vertical-align:top";row.appendChild(cell);}
+  recent.appendChild(row);
+ }
 }
 let progressRefreshTimer=null;
 function startProgressRefresh(){loadProgress();if(progressRefreshTimer)clearInterval(progressRefreshTimer);progressRefreshTimer=setInterval(loadProgress,10000);}
