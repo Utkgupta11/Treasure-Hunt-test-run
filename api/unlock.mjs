@@ -1,7 +1,7 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
-import { recordUnlock } from "../lib/progress-db.mjs";
+import { recordUnlock, recordTrollVisit } from "../lib/progress-db.mjs";
 
 const COOKIE = "foyay_team_session";
 const ORG_COOKIE = "foyay_organiser_session";
@@ -123,6 +123,11 @@ export default async function handler(req, res) {
   }
 
   if (!known || !out) {
+    try {
+      const clueNumber = Object.keys(DATA).indexOf(id) + 1;
+      const pagePath = clueNumber > 0 ? "/clue-0" + clueNumber + ".html" : null;
+      await recordTrollVisit("OC", "Team OC", "wrong_clue_password", pagePath, clueNumber > 0 ? clueNumber : null);
+    } catch (error) { console.error("Troll visit logging failed:", error?.message || "database error"); }
     await sleep(700);
     return res.status(401).json({ ok: false });
   }
