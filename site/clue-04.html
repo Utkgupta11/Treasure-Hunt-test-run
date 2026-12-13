@@ -131,6 +131,7 @@ input,button,.button{max-width:100%;font-size:16px}
  .troll-panel{max-height:calc(100svh - 1rem)}
 }
 
+.mystery-word-card{margin:1rem 0;padding:1rem;border:1px solid rgba(143,214,148,.55);background:linear-gradient(145deg,rgba(19,29,18,.92),rgba(20,15,9,.96));color:#e6c98e;line-height:1.6}.mystery-word-card strong{display:block;color:var(--green);font-size:1rem;letter-spacing:.08em}.mystery-word-card small{display:block;margin-top:.5rem;color:var(--red);font-size:.62rem;letter-spacing:.1em}.troll-gif-slot img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;object-fit:contain;margin:auto}.troll-sound-button{display:block;width:auto;min-height:40px;margin:.8rem auto 0;padding:.65rem 1rem;font-size:.72rem}
 </style></head><body>
 <header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span><a class="organiser-link" href="/organiser.html" aria-label="Organising committee access">COMMITTEE ACCESS ↗</a></header>
 <main>
@@ -153,6 +154,7 @@ input,button,.button{max-width:100%;font-size:16px}
 <div class="box"><div class="eyebrow">Recovered transmission</div><h2 id="ttl"></h2><p id="txt"></p></div>
 <div class="box" id="rd" hidden><div class="eyebrow">Next-stage key</div><h2 id="rt"></h2><p id="rx"></p>
 <div class="rule"></div><p class="small">Solve the riddle. Your answer is the passphrase for the next clue.</p></div>
+<div class="mystery-word-card" role="note"><strong>MYSTERY WORD: TEST-MYSTERY-04</strong><span>Remember to write this on the provided envelope.</span><small>TEST PLACEHOLDER — REPLACE BEFORE LIVE HUNT</small></div>
 <div class="scanmark">Transmission decrypted</div>
 </div>
 <footer>FO-YAY / ANASTOMOSIS 2026<br>Terminal 04 · Keep this passphrase within your team.</footer>
@@ -165,7 +167,8 @@ input,button,.button{max-width:100%;font-size:16px}
     <h2 class="troll-title" id="trollTitle">Running credential forensics...</h2>
     <p class="troll-message" id="trollMessage">The submitted passphrase has been flagged for clinical review.</p>
     <div class="troll-log" aria-live="polite"><div id="trollLog">Cross-checking encrypted case records...</div></div>
-    <div class="troll-gif-slot" id="trollGifSlot" hidden>GIF SLOT // AWAITING YOUR ANIMATION</div>
+    <div class="troll-gif-slot" id="trollGifSlot" hidden><img src="/assets/troll-wrong-password.webp" alt="Wrong password podium reaction"></div>
+    <button class="troll-sound-button" id="replayTrollSound" type="button" hidden>REPLAY WARNING SOUND</button>
     <div class="troll-progress"><span></span></div>
     <div class="troll-footer"><span>Case file 04 // Team OC</span><span>Return to terminal in 10 seconds</span></div>
   </section>
@@ -263,8 +266,8 @@ function showWrongPasswordTroll() {
     title.textContent = "The Medical Board Has Reached a Verdict";
     message.textContent = "Your password has been prescribed a second opinion. Even the stethoscope refuses to verify these credentials.";
     log.textContent = "CASE NOTE: Investigator confidence remains dangerously high.";
-    document.getElementById("trollGifSlot").textContent = "YOUR FUNNY GIF WILL APPEAR HERE";
     document.getElementById("trollGifSlot").hidden = false;
+    document.getElementById("replayTrollSound").hidden = false;
   }, 5000));
 
   const startedAt = Date.now();
@@ -279,6 +282,12 @@ function showWrongPasswordTroll() {
     window.location.reload();
   }, 10000));
 }
+
+document.getElementById("replayTrollSound").addEventListener("click", () => {
+  closeAttemptAudio();
+  prepareAudioFromGesture();
+  playTrollWarningSound();
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
