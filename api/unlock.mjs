@@ -101,8 +101,6 @@ export default async function handler(req, res) {
   // The riddle displayed with Clue 1 supplies the password for Clue 2.
   if (body.action === "initial-clue") {
     if (String(body.id || "") !== "ze4y38du5m6z") return res.status(400).json({ok:false});
-    const alreadyCompleted=await getTeamClueCompletion("OC");
-    if(alreadyCompleted>0)return res.status(200).json({ok:false,reason:"clue_already_completed"});
     const firstClue = decryptClue("ze4y38du5m6z", "welcome");
     if (!firstClue) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
     try { await recordUnlock("OC", "ze4y38du5m6z", 1); }
