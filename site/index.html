@@ -120,13 +120,64 @@ Four terminals. Four passphrases. Four words. Collect them in order.</p>
 <div class="step"><strong>02 / SCAN</strong><span>Scan it with your phone camera to open the terminal. Authenticate your team with the team name (no spaces, lowercase).</span></div>
 <div class="step"><strong>03 / UNLOCK</strong><span>Once you’re in, enter the passphrase from your last riddle to get the clue. Read, solve, and note the secret word on your envelope. Hunt your next terminal!</span></div>
 </div>
+<details class="panel" style="margin:1.2rem 0"><summary style="cursor:pointer;color:var(--green);font-weight:bold;letter-spacing:.1em">RULES &amp; INSTRUCTIONS // OPEN BRIEFING</summary><div style="line-height:1.7;font-size:.82rem;padding-top:1rem">
+<h3>Rules &amp; Instructions</h3>
+<ol>
+<li>Each team member must bring their phone (fully charged, with a working camera and internet connection. Basic but ykwwm)</li>
+<li>Do not use incognito or private browsing mode at any point during the game. Doing so will disrupt your session and ruin the experience.</li>
+</ol>
+<h3>Mission</h3>
+<ol start="3">
+<li>Every team starts in front of HIMSR (terminal 1) with a sealed envelope. Open it only when the hosts  give the signal. Login to authenticate your team with the code provided.</li>
+<li>There’s 3 elements to this hunt: A Clue, A Riddle and A Secret Word.<br>The QR at each terminal holds these three elements. The Clue leads you to the next QR. The Riddle's answer is the ‘passphrase’ that unlocks the QR at the next terminal. (Passphrases are one word, with no spaces or punctuation). Without a passphrase, you cannot unlock the next clue. The Secret Word is your proof of passage. Collect all four, in order, we shall account for it.</li>
+<li>You will get your first clue in front of HIMSR (terminal 1), leading you to your second terminal and so on.</li>
+<li>Once you follow this process to reach the last terminal, you’ll be required to submit all 4 words in the exact order in which you found them. Order matters and helps you qualify to the next round.</li>
+<li>Our team will brief you further on, but the basic layout remains the same. Scan the QR, login to authenticate with the code provided, get the clue, answer the riddle and write down your secret word. The process repeats at each terminal.</li>
+<li>NOTE: Three wrong attempts will lock the terminal for [2 minutes].</li>
+<li>Access lasts 1 minute per device, after which you must log in again. (Practically log in at every terminal)</li>
+<li>You cannot return to a terminal once you have moved on. Save the riddle, clue and word before leaving.</li>
+<li>Write each secret word on your envelope as soon as you receive it. Screenshots are permitted, but the envelope serves as your backup.</li>
+<li>Move as one team. All members must be present at every QR. We’ll require photo proof of all teammates with the QR at the terminal, without which your team is disqualified.</li>
+<li>We’re proud to say following the other team is pointless, since you have your set of unique clues.</li>
+<li>Do not ask staff, seniors, faculty or patients for answers. Doing so will result in disqualification.</li>
+<li>Hints are available from a coordinator if you’re stuck at a terminal for over 40 minutes.</li>
+<li>Never remove, cover, damage, move or post photographs of a QR. If one is missing, contact a coordinator.</li>
+</ol>
+<h3>Conduct and Safety</h3>
+<ol start="17">
+<li>Do not run, climb or enter off-limits areas. Some locations have restricted entry, so follow any access instructions given in your clue.</li>
+<li>Hospital, library and museum areas are quiet zones. Do not disturb patients, staff or classes.</li>
+<li>Remain within campus and finish this round before 12 p.m.</li>
+<li>In case of injury, emergency or illness, stop immediately and call us.</li>
+</ol>
+<h3>Finishing</h3>
+<ol start="21">
+<li>After the 4th terminal, report to your respective terminal and submit your 4-word sequence to a coordinator.</li>
+<li>Ranking is determined by correct sequence and total time plus penalties for this round,</li>
+<li>If the cut-off time passes, you are disqualified.</li>
+<li>Cheating, damage, or disrespect towards people or property will result in disqualification. The decision of the organisers is final.</li>
+</ol>
+</div></details>
 <section class="team-login anatomy-grid"><h2>TEAM AUTHENTICATION // OC</h2><p>Enter the shared access code issued to your team. Each member enters it once on their own device. Access remains active for 5 minutes on that device.</p><form id="teamLoginForm"><label for="teamCode">Team access code</label><input id="teamCode" name="code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="teamLoginError"><div class="err" id="teamLoginError" role="alert" aria-live="polite"></div><button id="teamLoginButton" type="submit">AUTHENTICATE TEAM →</button></form><div id="teamSessionReady" hidden role="status" aria-live="polite"><div class="scanmark">Team authenticated // access active</div><p>Now locate the physical QR marker for Clue 1 and scan it to open your first clue. Authentication alone does not reveal any clue.</p></div></section><p class="small" style="text-align:center">One code per team · One session per device · Session expires after 5 minutes.</p>
 <p class="small">Do not share passphrases. Keep your team together and respect restricted campus areas.</p>
 <footer>ANASTOMOSIS 2026 · FO-YAY<br>Unauthorized access attempts are rate-limited.</footer>
 </main><script>
+function showAccessTroll(){
+ if(document.getElementById("teamAccessTroll"))return;
+ const overlay=document.createElement("div");overlay.id="teamAccessTroll";overlay.setAttribute("role","alertdialog");overlay.setAttribute("aria-modal","true");
+ overlay.style.cssText="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:1rem;background:rgba(8,5,4,.97);color:#f3d6b4;font-family:'Courier New',monospace";
+ overlay.innerHTML='<section style="width:min(100%,560px);border:2px solid #ff5147;background:#160907;padding:clamp(1.2rem,5vw,2rem);box-shadow:0 0 36px #8f1717"><div style="color:#ff8b6c;font-size:.7rem;letter-spacing:.14em">MED-ARCHIVE // ACCESS FORENSICS</div><h2 style="font-size:clamp(2rem,9vw,3.5rem);color:#ff6658;margin:1rem 0">ACCESS DENIED</h2><p id="teamTrollLine" style="line-height:1.7">Cross-checking team credentials…</p><div style="height:5px;background:#39201a;margin-top:1.2rem"><span id="teamTrollBar" style="display:block;height:100%;width:100%;background:#ff6255;transform-origin:left"></span></div><p id="teamTrollTimer" style="font-size:.7rem;color:#b87c62">Investigation in progress · 8s</p></section>';
+ document.body.appendChild(overlay);
+ const lines=["Cross-checking team credentials…","Consulting the campus access registry…","Running a second verification…","Conclusion: that code does not belong to a registered team."];
+ let n=0;const line=overlay.querySelector("#teamTrollLine"),timer=overlay.querySelector("#teamTrollTimer"),bar=overlay.querySelector("#teamTrollBar");
+ bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:8000,fill:"forwards"});
+ const interval=setInterval(()=>{n=Math.min(n+1,lines.length-1);line.textContent=lines[n];},1800);
+ const start=Date.now();const clock=setInterval(()=>{timer.textContent="Investigation in progress · "+Math.max(0,8-Math.floor((Date.now()-start)/1000))+"s";},200);
+ setTimeout(()=>{clearInterval(interval);clearInterval(clock);overlay.remove();const err=document.getElementById("teamLoginError");if(err)err.textContent="ACCESS DENIED. Check the team code and try again.";},8000);
+}
 const loginForm=document.getElementById("teamLoginForm");
 const sessionReady=document.getElementById("teamSessionReady");
 function showAuthenticatedState(){location.replace("/clue-01.html");}
 (async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(r.ok)showAuthenticatedState();}catch(_){} })();
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){err.textContent="ACCESS DENIED. Check the team code and try again.";return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace("/clue-01.html");}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace("/clue-01.html");}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
 </script></body></html>

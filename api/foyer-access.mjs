@@ -16,21 +16,31 @@ function issueFoyerCookie(team){
  const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
  return "foyay_foyer_session="+payload+"."+signature+"; Path=/api/foyer-access; HttpOnly; Secure; SameSite=Lax; Max-Age="+FOYER_MAX_AGE;
 }
+function response(res){return res.status(200).json({ok:true,team:"OC",completed:4,foyerExpiresIn:FOYER_MAX_AGE,announcement:"REPORT TO THE FOYER",instruction:"Please proceed immediately"});}
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, private");res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Vary","Cookie");
- if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false});}
- const team=readSignedCookie(req,"foyay_team_session");
- const foyer=readSignedCookie(req,"foyay_foyer_session");
+ if(!["GET","POST"].includes(req.method)){res.setHeader("Allow","GET, POST");return res.status(405).json({ok:false});}
+ const team=readSignedCookie(req,"foyay_team_session"),foyer=readSignedCookie(req,"foyay_foyer_session");
  const identity=team&&team.team==="OC"?team:foyer&&foyer.team==="OC"&&foyer.scope==="foyer"?foyer:null;
  if(!identity)return res.status(401).json({ok:false,reason:"team_session_required"});
  try{
-  const completed=await getTeamClueCompletion(identity.team);
+  const completed=await getTeamClueCompletion("OC");
   if(completed<4){
-   try{await recordTrollVisit(identity.team,"Team OC","premature_foyer_access","/report-to-foyer.html",null);}catch(error){console.error("Foyer troll logging failed:",error?.message||"database error");}
+   if(req.method==="POST")try{await recordTrollVisit("OC","Team OC","premature_foyer_access","/report-to-foyer.html",null);}catch{}
    return res.status(403).json({ok:false,reason:"four_clues_required",completed,total:4});
   }
-  if(!(foyer&&foyer.team==="OC"&&foyer.scope==="foyer"))res.setHeader("Set-Cookie",issueFoyerCookie(identity.team));
-  await recordFoyerVisit(identity.team,"Team OC");
-  return res.status(200).json({ok:true,team:"OC",completed:4,foyerExpiresIn:FOYER_MAX_AGE,announcement:"REPORT TO THE FOYER",instruction:"Please proceed immediately"});
+  if(foyer&&foyer.team==="OC"&&foyer.scope==="foyer")return response(res);
+  if(req.method==="GET")return res.status(200).json({ok:true,needsPasscode:true,completed:4});
+  const supplied=String((req.body&&req.body.password)??"").toLowerCase();
+  const expected=String(process.env.FOYER_ACCESS_CODE||"Congratulations").toLowerCase();
+  const a=Buffer.from(supplied),b=Buffer.from(expected);
+  if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){
+   try{await recordTrollVisit("OC","Team OC","wrong_foyer_passcode","/report-to-foyer.html",5);}catch{}
+   await new Promise(r=>setTimeout(r,650));
+   return res.status(401).json({ok:false,troll:true});
+  }
+  res.setHeader("Set-Cookie",issueFoyerCookie("OC"));
+  await recordFoyerVisit("OC","Team OC");
+  return response(res);
  }catch(error){console.error("Foyer access check failed:",error?.message||"database error");return res.status(503).json({ok:false,reason:"progress_store_unavailable"});}
 }
