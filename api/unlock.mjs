@@ -1,7 +1,7 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
-import { recordUnlock, recordTrollVisit } from "../lib/progress-db.mjs";
+import { recordUnlock, recordTrollVisit, getTeamClueCompletion } from "../lib/progress-db.mjs";
 
 const COOKIE = "foyay_team_session";
 const ORG_COOKIE = "foyay_organiser_session";
@@ -101,6 +101,8 @@ export default async function handler(req, res) {
   // The riddle displayed with Clue 1 supplies the password for Clue 2.
   if (body.action === "initial-clue") {
     if (String(body.id || "") !== "ze4y38du5m6z") return res.status(400).json({ok:false});
+    const alreadyCompleted=await getTeamClueCompletion("OC");
+    if(alreadyCompleted>0)return res.status(200).json({ok:false,reason:"clue_already_completed"});
     const firstClue = decryptClue("ze4y38du5m6z", "welcome");
     if (!firstClue) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
     try { await recordUnlock("OC", "ze4y38du5m6z", 1); }
@@ -118,7 +120,14 @@ export default async function handler(req, res) {
   }
 
   const id = String(body.id || "").slice(0, 40);
-  const pw = String(body.password || "").trim().toLowerCase().slice(0, 200);
+  const clueNumber = Object.keys(DATA).indexOf(id) + 1;
+  if (clueNumber < 2 || clueNumber > 4) return res.status(400).json({ok:false});
+  const completed = await getTeamClueCompletion("OC");
+  if (completed < clueNumber - 1) {
+    try { await recordTrollVisit("OC","Team OC","out_of_order_clue_access","/clue-0"+clueNumber+".html",clueNumber); } catch {}
+    return res.status(403).json({ok:false,reason:"previous_clue_required"});
+  }
+  const pw = String(body.password ?? "").toLowerCase().slice(0, 200);
   const known = Object.prototype.hasOwnProperty.call(DATA, id);
   const entry = known ? DATA[id] : DUMMY;
   let out = null;
@@ -138,7 +147,6 @@ export default async function handler(req, res) {
 
   if (!known || !out) {
     try {
-      const clueNumber = Object.keys(DATA).indexOf(id) + 1;
       const pagePath = clueNumber > 0 ? "/clue-0" + clueNumber + ".html" : null;
       await recordTrollVisit("OC", "Team OC", "wrong_clue_password", pagePath, clueNumber > 0 ? clueNumber : null);
     } catch (error) { console.error("Troll visit logging failed:", error?.message || "database error"); }
@@ -147,7 +155,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    const clueNumber = Object.keys(DATA).indexOf(id) + 1;
     await recordUnlock("OC", id, clueNumber);
   } catch (error) {
     console.error("Progress persistence failed:", error?.message || "database error");
