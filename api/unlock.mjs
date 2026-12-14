@@ -90,7 +90,8 @@ export default async function handler(req, res) {
   const body = req.body && typeof req.body === "object" ? req.body : {};
   if (body.action === "organiser-list") {
     if (!readOrganiserSession(req)) return res.status(403).json({ok:false,reason:"organiser_session_required"});
-    const passwords = {"ze4y38du5m6z":"Welcome","9zrngwehcnug":"Bones","nwuypkewxvnd":"PSM","vasx7y9u3772":"Stethoscope"};
+    const passwords = {"ze4y38du5m6z":process.env.CLUE_1_PASSWORD,"9zrngwehcnug":process.env.CLUE_2_PASSWORD,"nwuypkewxvnd":process.env.CLUE_3_PASSWORD,"vasx7y9u3772":process.env.CLUE_4_PASSWORD};
+    if(Object.values(passwords).some(v=>typeof v!=="string"||!v.length))return res.status(503).json({ok:false,reason:"clue_password_configuration_required"});
     const clues = Object.entries(passwords).map(([id,password],index)=>({id,number:index+1,password,...(decryptClue(id,password.toLowerCase())||{})}));
     if (clues.some(c=>!c.title && !c.text)) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
     return res.status(200).json({ok:true,clues});
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
   // The riddle displayed with Clue 1 supplies the password for Clue 2.
   if (body.action === "initial-clue") {
     if (String(body.id || "") !== "ze4y38du5m6z") return res.status(400).json({ok:false});
-    const firstClue = decryptClue("ze4y38du5m6z", "welcome");
+    const firstClue = decryptClue("ze4y38du5m6z", String(process.env.CLUE_1_PASSWORD||"").toLowerCase());
     if (!firstClue) return res.status(500).json({ok:false,reason:"clue_decryption_failed"});
     try { await recordUnlock("OC", "ze4y38du5m6z", 1); }
     catch (error) {
