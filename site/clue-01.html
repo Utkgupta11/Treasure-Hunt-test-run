@@ -193,7 +193,7 @@ let trollTimers = [];
   document.getElementById("err").textContent="Retrieving your starting clue...";
   try{
     const response=await fetch("/api/unlock",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({action:"initial-clue",id:CLUE_ID})});
-    if(response.status===403){location.replace("/");return;}
+    if(response.status===403){location.replace("/?next="+encodeURIComponent(location.pathname+location.search+location.hash));return;}
     if(!response.ok)throw new Error("initial clue unavailable");
     const data=await response.json();
     document.getElementById("ttl").textContent=data.title||"Clue recovered";
@@ -329,7 +329,7 @@ form.addEventListener("submit", async (event) => {
       cache: "no-store",
       body: JSON.stringify({ id: CLUE_ID, password: document.getElementById("pw").value })
     });
-    if (response.status === 403) { window.location.replace("/"); return; }
+    if (response.status === 403) { window.location.replace("/?next=" + encodeURIComponent(location.pathname + location.search + location.hash)); return; }
     if (response.status === 429) {
       errorBox.textContent = "Too many attempts. Wait a minute and try again.";
       closeAttemptAudio();

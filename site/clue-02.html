@@ -283,6 +283,33 @@ function showWrongPasswordTroll() {
   }, 10000));
 }
 
+function showSequenceTroll(requiredClue) {
+  trollActive = true;
+  const screen = document.getElementById("trollScreen");
+  const panel = document.getElementById("trollPanel");
+  const timer = document.getElementById("trollTimer");
+  screen.hidden = false;
+  errorBox.textContent = "";
+  document.getElementById("trollWarning").textContent = "SEQUENCE BREACH";
+  document.getElementById("trollTitle").textContent = "The Medical Board Has Rejected This Shortcut";
+  document.getElementById("trollMessage").textContent = "This terminal remains locked. Unlock Clue " + requiredClue + " first; your progress has not been lost.";
+  document.getElementById("trollLog").textContent = "Investigating an out-of-sequence access attempt...";
+  document.getElementById("trollGifSlot").hidden = true;
+  document.getElementById("replayTrollSound").hidden = true;
+  panel.classList.add("troll-reveal");
+  playTrollWarningSound();
+
+  const startedAt = Date.now();
+  trollTimers.push(setInterval(() => {
+    timer.textContent = Math.max(0, 10 - Math.floor((Date.now() - startedAt) / 1000)) + "s";
+  }, 200));
+  trollTimers.push(setTimeout(() => {
+    trollTimers.forEach((timerId) => { clearTimeout(timerId); clearInterval(timerId); });
+    closeAttemptAudio();
+    window.location.reload();
+  }, 10000));
+}
+
 document.getElementById("replayTrollSound").addEventListener("click", () => {
   closeAttemptAudio();
   prepareAudioFromGesture();
@@ -304,7 +331,21 @@ form.addEventListener("submit", async (event) => {
       cache: "no-store",
       body: JSON.stringify({ id: CLUE_ID, password: document.getElementById("pw").value })
     });
-    if (response.status === 403) { window.location.replace("/"); return; }
+    if (response.status === 403) {
+      const denied = await response.json().catch(() => ({}));
+      closeAttemptAudio();
+      if (denied.reason === "previous_clue_required") {
+        const required = Number(denied.requiredClue) || 1;
+        showSequenceTroll(required);
+        return;
+      }
+      if (denied.reason === "team_session_required") {
+        window.location.replace("/?next=" + encodeURIComponent(location.pathname + location.search + location.hash));
+        return;
+      }
+      errorBox.textContent = "ACCESS DENIED. Please authenticate again and retry this clue.";
+      return;
+    }
     if (response.status === 429) {
       errorBox.textContent = "Too many attempts. Wait a minute and try again.";
       closeAttemptAudio();
