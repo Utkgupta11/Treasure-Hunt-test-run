@@ -5,7 +5,7 @@ const attempts=new Map();
 function isRateLimited(key){
  const now=Date.now();
  const recent=(attempts.get(key)||[]).filter(time=>now-time<60_000);
- if(recent.length>=10){attempts.set(key,recent);return true;}
+ if(recent.length>=60){attempts.set(key,recent);return true;}
  recent.push(now);attempts.set(key,recent);return false;
 }
 function readSignedCookie(req,name){
@@ -32,7 +32,7 @@ export default async function handler(req,res){
  if(!identity)return res.status(401).json({ok:false,reason:"team_session_required"});
  const forwarded=req.headers["x-forwarded-for"];
  const ip=(Array.isArray(forwarded)?forwarded[0]:String(forwarded||"unknown").split(",")[0]).trim();
- if(isRateLimited(ip||"unknown"))return res.status(429).json({ok:false,reason:"too_many_attempts"});
+ if(req.method==="POST"&&isRateLimited(ip||"unknown"))return res.status(429).json({ok:false,reason:"too_many_attempts"});
  try{
   const completed=await getTeamClueCompletion("OC");
   if(completed<4){
