@@ -177,7 +177,21 @@ function showAccessTroll(){
 }
 const loginForm=document.getElementById("teamLoginForm");
 const sessionReady=document.getElementById("teamSessionReady");
-function showAuthenticatedState(){location.replace("/clue-01.html");}
+// Only allow known team destinations. Preserve the original QR page, including its query and hash,
+// without allowing an external URL or an arbitrary path to become a post-login redirect.
+function getTeamReturnDestination(){
+ const fallback="/clue-01.html";
+ try{
+  const requested=new URLSearchParams(window.location.search).get("next");
+  if(!requested)return fallback;
+  const destination=new URL(requested,window.location.origin);
+  const allowed=["/clue-01.html","/clue-02.html","/clue-03.html","/clue-04.html","/report-to-foyer.html"];
+  if(destination.origin!==window.location.origin||!allowed.includes(destination.pathname))return fallback;
+  return destination.pathname+destination.search+destination.hash;
+ }catch(_){return fallback;}
+}
+const teamReturnDestination=getTeamReturnDestination();
+function showAuthenticatedState(){location.replace(teamReturnDestination);}
 (async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(r.ok)showAuthenticatedState();}catch(_){} })();
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace("/clue-01.html");}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace(teamReturnDestination);}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
 </script></body></html>
