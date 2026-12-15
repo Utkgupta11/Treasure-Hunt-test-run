@@ -1,7 +1,7 @@
 // Vercel-compatible password unlock endpoint.
 // Clue content remains encrypted here and is only returned after successful decryption.
 import { scryptSync, createDecipheriv, createHmac, timingSafeEqual } from "node:crypto";
-import { recordUnlock, recordTrollVisit, getTeamClueCompletion } from "../lib/progress-db.mjs";
+import { recordUnlock, recordTrollVisit, hasTeamCompletedClue } from "../lib/progress-db.mjs";
 
 const COOKIE = "foyay_team_session";
 const ORG_COOKIE = "foyay_organiser_session";
@@ -121,8 +121,16 @@ export default async function handler(req, res) {
   const id = String(body.id || "").slice(0, 40);
   const clueNumber = Object.keys(DATA).indexOf(id) + 1;
   if (clueNumber < 2 || clueNumber > 4) return res.status(400).json({ok:false});
-  const completed = await getTeamClueCompletion("OC");
-  if (completed < clueNumber - 1) {
+  // Enforce every earlier clue individually. A count alone is unsafe: an old or
+  // out-of-order unlock for a later clue must never satisfy a missing earlier stage.
+  let sequenceComplete = true;
+  for (let requiredClue = 1; requiredClue < clueNumber; requiredClue++) {
+    if (!(await hasTeamCompletedClue("OC", requiredClue))) {
+      sequenceComplete = false;
+      break;
+    }
+  }
+  if (!sequenceComplete) {
     try { await recordTrollVisit("OC","Team OC","out_of_order_clue_access","/clue-0"+clueNumber+".html",clueNumber); } catch {}
     return res.status(403).json({ok:false,reason:"previous_clue_required"});
   }
