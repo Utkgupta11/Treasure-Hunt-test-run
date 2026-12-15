@@ -32,7 +32,8 @@ export default async function handler(req,res){
   if(foyer&&foyer.team==="OC"&&foyer.scope==="foyer")return response(res);
   if(req.method==="GET")return res.status(200).json({ok:true,needsPasscode:true,completed:4});
   const supplied=String((req.body&&req.body.password)??"").toLowerCase();
-  const expected=String(process.env.FOYER_ACCESS_CODE||"Congratulations").toLowerCase();
+  if(typeof process.env.FOYER_ACCESS_CODE!=="string"||!process.env.FOYER_ACCESS_CODE.length)return res.status(503).json({ok:false,reason:"foyer_access_code_not_configured"});
+  const expected=String(process.env.FOYER_ACCESS_CODE).toLowerCase();
   const a=Buffer.from(supplied),b=Buffer.from(expected);
   if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){
    try{await recordTrollVisit("OC","Team OC","wrong_foyer_passcode","/report-to-foyer.html",5);}catch{}
