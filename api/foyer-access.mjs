@@ -1,6 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getTeamClueCompletion, recordFoyerVisit, recordTrollVisit } from "../lib/progress-db.mjs";
 const FOYER_MAX_AGE=20*60;
+const attempts=new Map();
+function isRateLimited(key){
+ const now=Date.now();
+ const recent=(attempts.get(key)||[]).filter(time=>now-time<60_000);
+ if(recent.length>=10){attempts.set(key,recent);return true;}
+ recent.push(now);attempts.set(key,recent);return false;
+}
 function readSignedCookie(req,name){
  const raw=String(req.headers.cookie||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(name+"="));
  if(!raw||!process.env.SESSION_SECRET)return null;
@@ -23,6 +30,9 @@ export default async function handler(req,res){
  const team=readSignedCookie(req,"foyay_team_session"),foyer=readSignedCookie(req,"foyay_foyer_session");
  const identity=team&&team.team==="OC"?team:foyer&&foyer.team==="OC"&&foyer.scope==="foyer"?foyer:null;
  if(!identity)return res.status(401).json({ok:false,reason:"team_session_required"});
+ const forwarded=req.headers["x-forwarded-for"];
+ const ip=(Array.isArray(forwarded)?forwarded[0]:String(forwarded||"unknown").split(",")[0]).trim();
+ if(isRateLimited(ip||"unknown"))return res.status(429).json({ok:false,reason:"too_many_attempts"});
  try{
   const completed=await getTeamClueCompletion("OC");
   if(completed<4){
@@ -31,7 +41,7 @@ export default async function handler(req,res){
   }
   if(foyer&&foyer.team==="OC"&&foyer.scope==="foyer")return response(res);
   if(req.method==="GET")return res.status(200).json({ok:true,needsPasscode:true,completed:4});
-  const supplied=String((req.body&&req.body.password)??"").toLowerCase();
+  const supplied=String((req.body&&req.body.password)??"").slice(0,200).toLowerCase();
   if(typeof process.env.FOYER_ACCESS_CODE!=="string"||!process.env.FOYER_ACCESS_CODE.length)return res.status(503).json({ok:false,reason:"foyer_access_code_not_configured"});
   const expected=String(process.env.FOYER_ACCESS_CODE).toLowerCase();
   const a=Buffer.from(supplied),b=Buffer.from(expected);
