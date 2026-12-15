@@ -123,16 +123,16 @@ export default async function handler(req, res) {
   if (clueNumber < 2 || clueNumber > 4) return res.status(400).json({ok:false});
   // Enforce every earlier clue individually. A count alone is unsafe: an old or
   // out-of-order unlock for a later clue must never satisfy a missing earlier stage.
-  let sequenceComplete = true;
+  let missingClue = 0;
   for (let requiredClue = 1; requiredClue < clueNumber; requiredClue++) {
     if (!(await hasTeamCompletedClue("OC", requiredClue))) {
-      sequenceComplete = false;
+      missingClue = requiredClue;
       break;
     }
   }
-  if (!sequenceComplete) {
+  if (missingClue) {
     try { await recordTrollVisit("OC","Team OC","out_of_order_clue_access","/clue-0"+clueNumber+".html",clueNumber); } catch {}
-    return res.status(403).json({ok:false,reason:"previous_clue_required"});
+    return res.status(403).json({ok:false,reason:"previous_clue_required",requiredClue:missingClue,requestedClue:clueNumber});
   }
   const pw = String(body.password ?? "").toLowerCase().slice(0, 200);
   const known = Object.prototype.hasOwnProperty.call(DATA, id);
