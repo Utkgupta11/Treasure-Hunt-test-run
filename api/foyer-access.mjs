@@ -50,8 +50,8 @@ export default async function handler(req,res){
    await new Promise(r=>setTimeout(r,650));
    return res.status(401).json({ok:false,troll:true});
   }
-  res.setHeader("Set-Cookie",issueFoyerCookie("OC"));
   await recordFoyerVisit("OC","Team OC");
+  res.setHeader("Set-Cookie",issueFoyerCookie("OC"));
   return response(res);
  }catch(error){console.error("Foyer access check failed:",error?.message||"database error");return res.status(503).json({ok:false,reason:"progress_store_unavailable"});}
 }
