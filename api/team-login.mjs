@@ -10,7 +10,7 @@ export default async function handler(req,res){
  const f=req.headers["x-forwarded-for"],ip=(Array.isArray(f)?f[0]:String(f||"unknown").split(",")[0]).trim();
  if(limited(ip||"unknown"))return res.status(429).json({ok:false});
  const supplied=String((req.body&&req.body.code)??"").slice(0,200).toUpperCase(),expected=String(process.env.TEAM_OC_CODE).toUpperCase(),a=Buffer.from(supplied),b=Buffer.from(expected);
- if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){try{await recordTrollVisit("UNKNOWN","Unverified team","wrong_team_access_code","/",null);}catch(error){console.error("Troll visit logging failed:",error?.message||"database error");}await new Promise(r=>setTimeout(r,650));return res.status(401).json({ok:false,troll:true});}
+ if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){try{await recordTrollVisit("UNKNOWN","Unverified team","wrong_team_access_code","/",null);}catch(error){console.error("Troll visit logging failed:",error?.message||"database error");}return res.status(401).json({ok:false,troll:true});}
  try {
   await registerTeam("OC", "Team OC");
  } catch (error) {
