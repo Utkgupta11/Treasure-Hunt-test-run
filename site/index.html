@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#130f09">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#130f09"><link rel="prefetch" href="/clue-01.html">
 <title>Fo-yay · Anastomosis 2026</title><style>
 :root{--bg:#130f09;--panel:#1b150d;--amber:#ffb23f;--dim:#8a6a33;--line:#4a3718;--red:#ff6a4a;--green:#8fd694;--muted:#c4a878}
 *{box-sizing:border-box}
@@ -193,5 +193,5 @@ function getTeamReturnDestination(){
 const teamReturnDestination=getTeamReturnDestination();
 function showAuthenticatedState(){location.replace(teamReturnDestination);}
 (async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(r.ok)showAuthenticatedState();}catch(_){} })();
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace(teamReturnDestination);}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){err.textContent="LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="ACCESS GRANTED. Opening your clue…";b.textContent="ACCESS GRANTED…";b.disabled=true;location.replace(teamReturnDestination);}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
 </script></body></html>
