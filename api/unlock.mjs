@@ -68,7 +68,7 @@ const attempts = new Map();
 function isRateLimited(key) {
   const now = Date.now();
   const recent = (attempts.get(key) || []).filter((time) => now - time < 60_000);
-  if (recent.length >= 10) {
+  if (recent.length >= 60) {
     attempts.set(key, recent);
     return true;
   }
