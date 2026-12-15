@@ -17,7 +17,7 @@
 @keyframes blink{0%,48%,52%,100%{opacity:1;filter:brightness(1);box-shadow:0 0 12px rgba(255,79,163,.7),0 0 32px rgba(255,79,163,.42),inset 0 0 25px rgba(255,79,163,.16)}49%,51%{opacity:.78;filter:brightness(.78);box-shadow:0 0 5px rgba(255,79,163,.3),0 0 14px rgba(255,79,163,.18),inset 0 0 12px rgba(255,79,163,.08)}}
 @media(max-width:600px){.auth-signboard{border-width:2px;padding:1.5rem 1rem;gap:.85rem}.auth-signboard label{letter-spacing:.1em}.auth-signboard button{padding:.9rem}}
 @media(prefers-reduced-motion:reduce){.auth-signboard{animation:none}}
- #foyerForm[hidden]{display:none!important}</style></head><body><header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span></header><main><div class="tag">Campus announcement / Field instruction</div><div class="clinical"><span class="seal">✚ MED-ARCHIVE</span><span>FO-YAY // ANASTOMOSIS 2026</span><span>Priority message</span></div><p class="loading" id="loading" role="status">Verifying completed case files…</p><form id="foyerForm" class="auth-signboard" hidden><p class="auth-kicker">Final checkpoint · Team verification</p><label for="foyerPassword">FINAL QR // ENTER PASSCODE</label><input id="foyerPassword" type="password" autocomplete="off" required><button type="submit">AUTHENTICATE</button><p id="foyerError" role="alert"></p></form><section class="signboard" id="signboard" aria-live="polite"><p class="sign-label">Attention · All participants</p><h1 id="announcement"></h1><p class="sign-footer" id="instruction"></p></section><div class="status" id="status"></div></main><footer>FO-YAY / ANASTOMOSIS 2026<br>Campus field communication · End of transmission</footer><div class="troll" id="troll" hidden role="alertdialog" aria-modal="true" aria-labelledby="warning"><section class="panel" id="panel"><div class="meta"><span>✚ MED-ARCHIVE // INCIDENT REPORT</span><span id="timer">10s</span></div><div class="warning" id="warning">ACCESS DENIED</div><h2 id="trollTitle">Running credential forensics…</h2><p class="message" id="message">This location signal is not yet authorised for your team.</p><div class="log" id="log" aria-live="polite">Cross-checking completed case records…</div><div class="gif" id="gif" hidden><img src="/assets/troll-wrong-password.webp" alt="Access denied reaction"></div><button class="sound-replay" id="replayFoyerSound" type="button">REPLAY ALERT SOUND</button><div class="bar"><span></span></div><div class="foot"><span>Premature foyer access // FO-YAY</span><span>Return to team access in 10 seconds</span></div></section></div>
+ #foyerForm[hidden]{display:none!important}</style></head><body><header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span></header><main><div class="tag">Campus announcement / Field instruction</div><div class="clinical"><span class="seal">✚ MED-ARCHIVE</span><span>FO-YAY // ANASTOMOSIS 2026</span><span>Priority message</span></div><p class="loading" id="loading" role="status">Verifying completed case files…</p><form id="foyerForm" class="auth-signboard" hidden><p class="auth-kicker">Final checkpoint · Team verification</p><label for="foyerPassword">FINAL QR // ENTER PASSCODE</label><input id="foyerPassword" type="password" autocomplete="off" required><button type="submit">AUTHENTICATE</button><p id="foyerError" role="alert"></p></form><section class="signboard" id="signboard" aria-live="polite"><p class="sign-label">Attention · All participants</p><h1 id="announcement"></h1><p class="sign-footer" id="instruction"></p></section><div class="status" id="status"></div></main><footer>FO-YAY / ANASTOMOSIS 2026<br>Campus field communication · End of transmission</footer><div class="troll" id="troll" hidden role="alertdialog" aria-modal="true" aria-labelledby="warning"><section class="panel" id="panel"><div class="meta"><span>✚ MED-ARCHIVE // INCIDENT REPORT</span><span id="timer">10s</span></div><div class="warning" id="warning">ACCESS DENIED</div><h2 id="trollTitle">Running credential forensics…</h2><p class="message" id="message">This location signal is not yet authorised for your team.</p><div class="log" id="log" aria-live="polite">Cross-checking completed case records…</div><div class="gif" id="gif" hidden><img src="/assets/troll-wrong-password.webp" alt="Access denied reaction"></div><button class="sound-replay" id="replayFoyerSound" type="button">REPLAY ALERT SOUND</button><div class="bar"><span></span></div><div class="foot"><span>Premature foyer access // FO-YAY</span><span>Access remains denied until you leave this page</span></div></section></div>
 <script>
 let audio=null,timers=[],trollActive=false;
 function audioStart(){try{if(audio&&audio.state!=="closed"){audio.resume().catch(()=>{});return;}const A=window.AudioContext||window.webkitAudioContext;if(A){audio=new A();audio.resume().catch(()=>{});}}catch(_){audio=null;}}
@@ -52,15 +52,17 @@ function showTroll(mode="premature"){
   timers=[];
   if(audio&&audio.state!=="closed")audio.close().catch(()=>{});
   audio=null;
-  document.getElementById("troll").hidden=true;
-  document.getElementById("panel").classList.remove("reveal");
-  trollActive=false;
   if(wrongPasscode){
+   document.getElementById("troll").hidden=true;
+   document.getElementById("panel").classList.remove("reveal");
+   trollActive=false;
    document.getElementById("foyerForm").hidden=false;
    document.getElementById("foyerError").textContent="FINAL PASSCODE REJECTED. Please check it and try again.";
    document.getElementById("foyerPassword").value="";
   }else{
-   location.replace("/");
+   // Premature-access troll is intentionally persistent: do not redirect or hide it.
+   document.getElementById("timer").textContent="ACCESS DENIED";
+   document.querySelector("#panel .foot span:last-child").textContent="Complete all four clues before returning to the foyer";
   }
  },10000));
 }
