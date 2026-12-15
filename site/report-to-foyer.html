@@ -22,10 +22,51 @@
 let audio=null,timers=[],trollActive=false;
 function audioStart(){try{if(audio&&audio.state!=="closed"){audio.resume().catch(()=>{});return;}const A=window.AudioContext||window.webkitAudioContext;if(A){audio=new A();audio.resume().catch(()=>{});}}catch(_){audio=null;}}
 function playWarning(){if(!audio)return;audio.resume().then(()=>{const base=audio.currentTime+.04;const pulse=(f,t,d,w="square",end=null)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=w;o.frequency.setValueAtTime(f,base+t);if(end)o.frequency.exponentialRampToValueAtTime(end,base+t+d);g.gain.setValueAtTime(.0001,base+t);g.gain.exponentialRampToValueAtTime(.065,base+t+.025);g.gain.setValueAtTime(.065,base+t+Math.max(.04,d-.06));g.gain.exponentialRampToValueAtTime(.0001,base+t+d);o.connect(g);g.connect(audio.destination);o.start(base+t);o.stop(base+t+d+.02);};for(let i=0;i<7;i++)pulse(i%2?660:880,i*.62,.2);pulse(420,5.12,.95,"sawtooth",125);pulse(250,6.22,.22,"square",115);}).catch(()=>{});}
-function showTroll(){if(trollActive)return;trollActive=true;document.getElementById("loading").hidden=true;document.getElementById("troll").hidden=false;playWarning();const lines=["Cross-checking encrypted case records…","Verifying all four clue unlocks…","Consulting the Department of Premature Arrivals…","Running a second opinion on your timing…","Final review: your team has not completed the trail."];let n=0;document.getElementById("log").textContent=lines[0];timers.push(setInterval(()=>{n=Math.min(n+1,lines.length-1);document.getElementById("log").textContent=lines[n];},950));timers.push(setTimeout(()=>{document.getElementById("panel").classList.add("reveal");document.getElementById("warning").textContent="DIAGNOSIS: TOO EARLY!";document.getElementById("trollTitle").textContent="The Medical Board Has Reached a Verdict";document.getElementById("message").textContent="The foyer signal is reserved for teams who have completed all four clues. Nice try, investigator.";document.getElementById("gif").hidden=false;},5000));const start=Date.now();timers.push(setInterval(()=>{document.getElementById("timer").textContent=Math.max(0,10-Math.floor((Date.now()-start)/1000))+"s";},200));timers.push(setTimeout(()=>{timers.forEach(x=>{clearInterval(x);clearTimeout(x);});if(audio&&audio.state!=="closed")audio.close().catch(()=>{});location.replace("/");},10000));}
-async function checkFoyer(){try{const r=await fetch("/api/foyer-access",{cache:"no-store"});if(r.status===401){location.replace("/?next="+encodeURIComponent("/report-to-foyer.html"));return;}if(r.status===403){const d=await r.json();if(d.reason==="four_clues_required"){showTroll();return;}location.replace("/");return;}if(!r.ok)throw Error("access");const d=await r.json();if(d.needsPasscode){document.getElementById("loading").hidden=true;document.getElementById("foyerForm").hidden=false;return;}showAnnouncement(d);}catch(_){document.getElementById("loading").textContent="Unable to verify access. Please check your connection and retry.";}}
+function showTroll(mode="premature"){
+ if(trollActive)return;
+ trollActive=true;
+ const wrongPasscode=mode==="wrong-passcode";
+ document.getElementById("loading").hidden=true;
+ document.getElementById("foyerForm").hidden=true;
+ document.getElementById("troll").hidden=false;
+ playWarning();
+ const lines=wrongPasscode
+  ?["Cross-checking the final passcode...","Comparing the submitted signal with the foyer archive...","Consulting the Department of Suspicious Credentials...","Running a second opinion on the final checkpoint...","Final review: this passcode has not been accepted."]
+  :["Cross-checking encrypted case records…","Verifying all four clue unlocks…","Consulting the Department of Premature Arrivals…","Running a second opinion on your timing…","Final review: your team has not completed the trail."];
+ let n=0;
+ document.getElementById("log").textContent=lines[0];
+ timers.push(setInterval(()=>{n=Math.min(n+1,lines.length-1);document.getElementById("log").textContent=lines[n];},950));
+ timers.push(setTimeout(()=>{
+  document.getElementById("panel").classList.add("reveal");
+  document.getElementById("warning").textContent=wrongPasscode?"FINAL PASSCODE REJECTED":"DIAGNOSIS: TOO EARLY!";
+  document.getElementById("trollTitle").textContent="The Medical Board Has Reached a Verdict";
+  document.getElementById("message").textContent=wrongPasscode
+   ?"The final passcode was not accepted. Double-check the answer; your completed clues remain saved."
+   :"The foyer signal is reserved for teams who have completed all four clues. Nice try, investigator.";
+  document.getElementById("gif").hidden=false;
+ },5000));
+ const began=Date.now();
+ timers.push(setInterval(()=>{document.getElementById("timer").textContent=Math.max(0,10-Math.floor((Date.now()-began)/1000))+"s";},200));
+ timers.push(setTimeout(()=>{
+  timers.forEach(x=>{clearInterval(x);clearTimeout(x);});
+  timers=[];
+  if(audio&&audio.state!=="closed")audio.close().catch(()=>{});
+  audio=null;
+  document.getElementById("troll").hidden=true;
+  document.getElementById("panel").classList.remove("reveal");
+  trollActive=false;
+  if(wrongPasscode){
+   document.getElementById("foyerForm").hidden=false;
+   document.getElementById("foyerError").textContent="FINAL PASSCODE REJECTED. Please check it and try again.";
+   document.getElementById("foyerPassword").value="";
+  }else{
+   location.replace("/");
+  }
+ },10000));
+}
+async function checkFoyer(){try{const r=await fetch("/api/foyer-access",{cache:"no-store"});if(r.status===401){location.replace("/?next="+encodeURIComponent("/report-to-foyer.html"));return;}if(r.status===403){const d=await r.json();if(d.reason==="four_clues_required"){showTroll("premature");return;}location.replace("/");return;}if(!r.ok)throw Error("access");const d=await r.json();if(d.needsPasscode){document.getElementById("loading").hidden=true;document.getElementById("foyerForm").hidden=false;return;}showAnnouncement(d);}catch(_){document.getElementById("loading").textContent="Unable to verify access. Please check your connection and retry.";}}
 function showAnnouncement(d){document.getElementById("loading").hidden=true;document.getElementById("foyerForm").hidden=true;document.getElementById("announcement").textContent=d.announcement;document.getElementById("instruction").textContent=d.instruction;document.getElementById("signboard").classList.add("ready");document.getElementById("status").textContent="Announcement active // Follow this instruction";}
-document.getElementById("foyerForm").addEventListener("submit",async e=>{e.preventDefault();const error=document.getElementById("foyerError"),button=e.currentTarget.querySelector("button");button.disabled=true;error.textContent="Verifying final QR passcode…";audioStart();try{const r=await fetch("/api/foyer-access",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({password:document.getElementById("foyerPassword").value})});if(r.status===401){showTroll();return;}if(!r.ok)throw Error("passcode");showAnnouncement(await r.json());}catch(_){error.textContent="Unable to verify. Please check your connection and retry.";}finally{button.disabled=false;}});
+document.getElementById("foyerForm").addEventListener("submit",async e=>{e.preventDefault();const error=document.getElementById("foyerError"),button=e.currentTarget.querySelector("button");button.disabled=true;error.textContent="Verifying final QR passcode…";audioStart();try{const r=await fetch("/api/foyer-access",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({password:document.getElementById("foyerPassword").value})});if(r.status===401){const d=await r.json().catch(()=>({}));if(d.reason==="team_session_required"){location.replace("/?next="+encodeURIComponent("/report-to-foyer.html"));return;}showTroll("wrong-passcode");return;}if(r.status===429){error.textContent="Too many attempts. Wait one minute and try again.";return;}if(!r.ok)throw Error("passcode");showAnnouncement(await r.json());}catch(_){error.textContent="Unable to verify. Please check your connection and retry.";}finally{button.disabled=false;}});
 document.getElementById("replayFoyerSound").addEventListener("click",()=>{audioStart();playWarning();});
 checkFoyer();
 </script></body></html>
