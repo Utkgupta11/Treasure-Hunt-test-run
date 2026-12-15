@@ -1,43 +1,58 @@
 FO-YAY — ANASTOMOSIS 2026
-UPLOAD-READY WEBSITE PACKAGE
+TEST RUN PROJECT
 
-WHAT IS INCLUDED
-- site/index.html: public treasure-hunt landing page
-- site/clue-01.html through clue-04.html: separate password-protected clue pages
-- site/qr-codes.html: staff page that generates printable QR codes for the four clue pages
-- netlify/functions/unlock.mjs: original encrypted server-side unlock function
-- netlify.toml: Netlify build, function, and security-header configuration
+CURRENT LIVE SITE
+https://treasurehunttest.vercel.app
 
-PASSWORD CHECK
-The four passwords in the supplied spreadsheet were tested against the existing encrypted payloads in the server function and successfully decrypt their corresponding clues:
-- Clue 1: Welcome (initial password handed to each team with Clue 1)
-- Clue 2: Bones
-- Clue 3: PSM
-- Clue 4: Stethoscope
+PROJECT STRUCTURE
+- site/index.html — team authentication and event briefing
+- site/clue-01.html through site/clue-04.html — clue terminals
+- site/report-to-foyer.html — final test-run checkpoint
+- site/organiser.html — organiser dashboard
+- site/qr-codes.html — staff QR print station
+- api/ — Vercel serverless endpoints
+- lib/progress-db.mjs — Neon PostgreSQL persistence
 
-RECOMMENDED: DEPLOY THROUGH GITHUB + NETLIFY
-1. Extract this ZIP on your computer.
-2. Open your GitHub repository and upload the CONTENTS of the fo-yay-treasure-hunt folder, preserving the folder structure. The repository root should contain netlify.toml, README.txt, the site folder, and the netlify folder.
-3. In Netlify, choose Add new site / Import an existing project and connect that GitHub repository.
-4. Set the base directory to the repository root. The included netlify.toml already specifies:
-   Publish directory: site
-   Functions directory: netlify/functions
-5. Deploy the site and wait for the deployment to finish.
-6. Open https://YOUR-SITE-NAME.netlify.app/ and confirm the landing page loads.
-7. Open https://YOUR-SITE-NAME.netlify.app/qr-codes.html, enter the deployed site's base URL if requested, generate the QR codes, and print the sheet.
-8. Scan-test each QR code on a phone. Enter the matching password and confirm the clue unlocks.
+DEPLOYMENT
+This project is deployed on Vercel, not Netlify.
+The Vercel project is named treasurehunttest.
+The production output directory is site.
+The api directory contains serverless functions and must remain at the repository root.
+Deploy through the connected GitHub repository or Vercel CLI. Do not deploy the site folder as a static-only upload because the API routes and database-backed progress are required.
 
-LOCAL TEST (OPTIONAL)
-If Node.js is installed, open a terminal in the extracted project folder and run:
-   npx netlify-cli dev
-Then open the local URL shown in the terminal. This runs the pages together with the Netlify function locally.
+REQUIRED VERCEL ENVIRONMENT VARIABLE NAMES
+- TEAM_OC_CODE
+- ORGANISER_ACCESS_CODE
+- SESSION_SECRET
+- CLUE_1_PASSWORD
+- CLUE_2_PASSWORD
+- CLUE_3_PASSWORD
+- CLUE_4_PASSWORD
+- FOYER_ACCESS_CODE
+- POSTGRES_URL (or DATABASE_URL_UNPOOLED / DATABASE_URL)
 
-IMPORTANT DEPLOYMENT NOTE
-Do not use a static-only drag-and-drop host upload for this project. The clue pages depend on the Netlify serverless function at /api/unlock. Deploy using the GitHub + Netlify method above, or use the Netlify CLI. A static-only upload may show the page but password unlocking will not work.
+Keep every value secret. Never add passwords, access codes, session secrets, database URLs, clue text, QR tokens, or private event data to this repository, README files, screenshots, issues, or commit messages.
 
-SECURITY NOTES
-- The original encrypted DATA payloads, clue IDs, server-side scrypt/AES-GCM verification, and function rate-limit configuration are retained.
-- The clue pages do not contain the clue text or passwords in their public HTML.
-- QR codes point to separate clue pages. Scanning is the intended entry route, but QR codes are not an access-control boundary: anyone who obtains a clue URL can type or share it. The server-side password check is the actual protection.
-- Keep unlock.mjs inside netlify/functions. Never move it into the public site folder.
-- The QR generator loads its QR-code library from a CDN, so an internet connection is required when generating the print sheet.
+SECURITY AND FLOW
+- Clue content is encrypted and decrypted server-side.
+- Clue progression is enforced by the API; later clues require every preceding clue.
+- Team and organiser sessions use signed, HttpOnly, Secure cookies.
+- Progress, troll incidents, and foyer arrivals are stored in Neon PostgreSQL.
+- The foyer endpoint checks completion server-side; a direct URL is not sufficient.
+- The organiser dashboard and reset endpoint require an organiser session.
+- Vercel environment variables are the source of truth for access credentials.
+
+TEST CHECKLIST
+1. Start from a clean test state using the organiser reset control.
+2. Authenticate the team and open Clue 1.
+3. Confirm that Clues 2, 3, and 4 cannot be opened out of order, even with a later clue password.
+4. Confirm that correct passwords unlock the next clue and progress persists.
+5. Test incorrect team access, clue passwords, organiser credentials, and foyer passcode.
+6. Test session expiry and return-to-destination behaviour.
+7. Confirm that foyer access remains blocked until all four clues are complete and the final passcode is accepted.
+8. Test the QR print sheet and every QR code on a phone.
+9. Test Safari audio after a user gesture; browser audio restrictions may require the on-screen replay control.
+10. Check organiser progress, troll tracking, foyer arrivals, and reset.
+
+IMPORTANT
+This repository has previously contained sensitive clue passphrases in its Git history. Keep the repository private and rotate any credentials that were exposed before using them in a live event. Removing a secret from the latest README does not remove it from earlier commits.
