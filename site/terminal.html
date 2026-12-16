@@ -79,6 +79,7 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 <div class="bar"><span></span></div><div class="foot"><span>FO-YAY</span><span id="back">Returning in 10 seconds</span></div></section></div>
 <script>
 const $=id=>document.getElementById(id);
+let resumeUrl="/terminal.html";
 const PATH=location.pathname,M=/^\/q\/([A-Za-z0-9_-]{16,80})\/?$/.exec(PATH),TOKEN=M?M[1]:null;
 const toLogin=()=>location.replace("/?next="+encodeURIComponent(PATH));
 async function api(name,method,payload){
@@ -110,13 +111,13 @@ async function init(){
    throw 0;
   }
   const r=await api("terminal","POST",{action:"probe",token:TOKEN});
-  if(r.status===200){setStage(r.j.stage,r.j.title);note("");
+  if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}if(r.j.alreadyUnlocked){render(r.j);return;}setStage(r.j.stage,r.j.title);note("");
    if(r.j.final){$("gateTitle").textContent="Final terminal";$("gateText").textContent="Enter the final passcode to complete the trail.";$("pwLabel").textContent="Final passcode";}
    $("gate").hidden=false;$("pw").focus();return;}
   if(r.status===403){
    if(r.j.reason==="team_session_required"){toLogin();return;}
-   if(r.j.reason==="wrong_team_qr"){troll("team",false);return;}
-   if(r.j.reason==="previous_stage_required"){troll("order",false);return;}
+   if(r.j.reason==="wrong_team_qr"){resumeUrl=r.j.resumeUrl||"/terminal.html";troll("team",false);return;}
+   if(r.j.reason==="previous_stage_required"){resumeUrl=r.j.resumeUrl||"/terminal.html";troll("order",false);return;}
   }
   if(r.status===404){note("Unknown terminal. If this QR looks damaged, contact a coordinator.");return;}
   throw 0;
@@ -133,8 +134,8 @@ $("form").addEventListener("submit",async e=>{
   if(r.status===429){$("err").textContent="Too many attempts. Wait one minute and retry.";return;}
   if(r.status===403){
    if(r.j.reason==="team_session_required"){toLogin();return;}
-   if(r.j.reason==="wrong_team_qr"){troll("team",true);return;}
-   if(r.j.reason==="previous_stage_required"){troll("order",true);return;}
+   if(r.j.reason==="wrong_team_qr"){resumeUrl=r.j.resumeUrl||"/terminal.html";troll("team",true);return;}
+   if(r.j.reason==="previous_stage_required"){resumeUrl=r.j.resumeUrl||"/terminal.html";troll("order",true);return;}
   }
   $("err").textContent=r.status===503?"The progress database is briefly unavailable. Please retry in a moment.":"Connection issue. Please retry.";
  }catch(_){$("err").textContent="Connection issue. Please check your signal and retry.";}
@@ -153,8 +154,8 @@ function beep(){
 }
 const KINDS={
  password:{warn:"ACCESS DENIED",title:"Running credential forensics...",msg:"The submitted passphrase has been flagged for clinical review.",lines:["Cross-checking encrypted case records...","Consulting the Department of Suspicious Passphrases...","Running a second opinion on your typing...","Final review: this passphrase is clinically unconvincing."],reveal:"DIAGNOSIS: WRONG!",revealMsg:"Your passphrase has been prescribed a second opinion. Return to the terminal and try again.",back:()=>location.reload()},
- team:{warn:"WRONG TERMINAL",title:"Badge check failed",msg:"This terminal belongs to another unit.",lines:["Verifying team badge...","This QR is registered to a different team.","Logging the attempt...","Final review: find your own trail, investigator."],reveal:"NOT YOUR TERMINAL!",revealMsg:"Following other teams is pointless. You have your own set of unique clues.",back:()=>location.replace("/")},
- order:{warn:"TERMINAL LOCKED",title:"Sequence check failed",msg:"This terminal is not yet open to your team.",lines:["Checking your progress record...","The previous terminal has not been completed.","Logging the attempt...","Final review: patience, investigator."],reveal:"TOO EARLY!",revealMsg:"Complete the trail in order. Every terminal unlocks the next.",back:()=>location.replace("/")}
+ team:{warn:"WRONG TERMINAL",title:"Badge check failed",msg:"This terminal belongs to another unit.",lines:["Verifying team badge...","This QR is registered to a different team.","Logging the attempt...","Final review: find your own trail, investigator."],reveal:"NOT YOUR TERMINAL!",revealMsg:"Following other teams is pointless. You have your own set of unique clues.",back:()=>location.replace(resumeUrl)},
+ order:{warn:"TERMINAL LOCKED",title:"Sequence check failed",msg:"This terminal is not yet open to your team.",lines:["Checking your progress record...","The previous terminal has not been completed.","Logging the attempt...","Final review: patience, investigator."],reveal:"TOO EARLY!",revealMsg:"Complete the trail in order. Every terminal unlocks the next.",back:()=>location.replace(resumeUrl)}
 };
 function troll(kind,sound){
  if(trolling)return;trolling=true;const k=KINDS[kind];
