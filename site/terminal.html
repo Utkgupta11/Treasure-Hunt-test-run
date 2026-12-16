@@ -110,9 +110,13 @@ async function init(){
    throw 0;
   }
   const r=await api("terminal","POST",{action:"probe",token:TOKEN});
-  if(r.status===200){setStage(r.j.stage,r.j.title);note("");
+  if(r.status===200){
+   if(r.j.redirect){location.replace(r.j.redirect);return;}
+   if(r.j.text){render(r.j);return;}
+   setStage(r.j.stage,r.j.title);note("");
    if(r.j.final){$("gateTitle").textContent="Final terminal";$("gateText").textContent="Enter the final passcode to complete the trail.";$("pwLabel").textContent="Final passcode";}
-   $("gate").hidden=false;$("pw").focus();return;}
+   $("gate").hidden=false;$("pw").focus();return;
+  }
   if(r.status===403){
    if(r.j.reason==="team_session_required"){toLogin();return;}
    if(r.j.reason==="wrong_team_qr"){troll("team",false);return;}
