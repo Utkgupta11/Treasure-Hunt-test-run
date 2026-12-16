@@ -1,7 +1,8 @@
 import fs from "node:fs";
 const dataFile=process.env.FINAL_DATA_FILE;
-if(!dataFile){console.error("Set FINAL_DATA_FILE to the private Final Hunt JSON before running server tests.");process.exit(2);}
-const DATA=JSON.parse(fs.readFileSync(dataFile,"utf8"));
+const rawData = dataFile ? fs.readFileSync(dataFile,"utf8") : process.env.FINAL_HUNT_DATA;
+if(!rawData){console.error("Provide private hunt data through FINAL_DATA_FILE or FINAL_HUNT_DATA (never commit the file).");process.exit(2);}
+const DATA=JSON.parse(rawData.trim().startsWith("{") ? rawData : Buffer.from(rawData.trim(),"base64").toString("utf8"));
 process.env.FINAL_HUNT_DATA=JSON.stringify(DATA);process.env.SESSION_SECRET="test-secret";process.env.ORGANISER_ACCESS_CODE="Org Pass 9";
 const {db}=await import("./mock-progress-db.mjs");const {hunt}=await import("../lib/hunt.mjs");
 const mods={};for(const n of ["team-login","team-session","terminal","foyer-status","organiser-login","progress","unlock","organiser-qr","reset-test-data","reset-final-hunt"])mods[n]=(await import(`../api/${n}.mjs`)).default;
@@ -31,15 +32,26 @@ for(const [i,t] of DATA.teams.entries()){
   r=await call("terminal",{body:{action:"probe",token:s.token},cookies:ck,ip});ok(r.status===200&&r.json.stage===n,t.name+" probe QR"+n);
   r=await call("terminal",{body:{action:"unlock",token:s.token,password:s.unlockPassword.toUpperCase()},cookies:ck,ip});
   ok(r.status===200&&r.json.text===s.clue&&r.json.riddle===s.riddle&&r.json.mysteryWord===s.mysteryWord.trim(),t.name+" unlock QR"+n+" (case-insensitive)");
+  r=await call("terminal",{body:{action:"probe",token:s.token},cookies:ck,ip});
+  ok(r.status===200&&r.json.text===s.clue&&r.json.riddle===s.riddle&&r.json.mysteryWord===s.mysteryWord.trim(),t.name+" revisit unlocked QR"+n+" restores clue without password");
   const later=t.stages.slice(n).flatMap(x=>[x.clue,x.riddle,x.mysteryWord,x.unlockPassword,x.token,x.location]).filter(Boolean);
   const body=JSON.stringify(r.json);ok(!later.some(v=>v.length>3&&body.includes(v)),t.name+" QR"+n+" response leaks nothing from later stages");
  }
  const s5=t.stages[4];
  r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===403&&r.json.reason==="final_qr_required","four clues alone do NOT open foyer ("+t.name+")");
  r=await call("terminal",{body:{action:"unlock",token:s5.token,password:s5.unlockPassword},cookies:ck,ip});ok(r.status===200&&r.json.redirect==="/report-to-foyer.html","final QR opens foyer ("+t.name+")");
- const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};r=await call("foyer-status",{method:"GET",cookies:{foyay_foyer_session:fc},ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","foyer message with foyer session");
+ const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};
+ r=await call("terminal",{body:{action:"probe",token:s5.token},cookies:ck,ip});
+ ok(r.status===200&&r.json.redirect==="/report-to-foyer.html"&&!!grab(r,"foyay_foyer_session"),"revisiting completed final QR restores foyer route and session ("+t.name+")");
+ ok(db.foyer.length===i,"final QR alone does not record foyer arrival ("+t.name+")");
+ r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","opening foyer page records actual arrival ("+t.name+")");
+ const recovered=grab(r,"foyay_foyer_session");ok(!!recovered,"foyer page issues foyer session after final QR ("+t.name+")");
+ const again=await call("team-login",{body:{code:t.accessCode},ip});
+ const freshTeam={foyay_team_session:grab(again,"foyay_team_session")};
+ r=await call("foyer-status",{method:"GET",cookies:freshTeam,ip});
+ ok(r.status===200&&!!grab(r,"foyay_foyer_session"),"completed team recovers foyer after re-authentication ("+t.name+")");
 }
-ok(db.foyer.length===13,"13 foyer visits recorded once each");
+ok(db.foyer.length===13,"13 foyer visits recorded only after foyer page opens");
 // ---------- negative cases on a fresh pair of teams
 const A=DATA.teams[0],B=DATA.teams[1];
 db.unlocks.length=0;db.trolls.length=0;

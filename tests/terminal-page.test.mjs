@@ -17,6 +17,10 @@ let r=await scenario("start",{path:"/terminal.html",routes:(u,b)=>u.endsWith("te
 t(r.els.title.textContent==="CLUE 01"&&r.els.word.textContent==="WORD"&&r.els.mw.hidden===false&&r.els.out.hidden===false&&r.els.gate.hidden===true,"start renders clue 1 with mystery word");
 r=await scenario("probe",{path:"/q/"+tok,routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"Team X"}]:[200,{stage:3,title:"CLUE 03"}]});
 t(r.els.gate.hidden===false&&r.els.title.textContent==="CLUE 03"&&r.els.out.hidden===true,"probe shows password gate only");
+r=await scenario("revisit-unlocked",{path:"/q/"+tok,routes:(u)=>u.endsWith("team-session")?[200,{teamName:"Team X"}]:[200,{stage:3,title:"CLUE 03",text:"already unlocked",riddle:"r",mysteryWord:"W3"}]});
+t(r.els.out.hidden===false&&r.els.txt.textContent==="already unlocked"&&r.els.word.textContent==="W3","revisiting an unlocked QR restores clue without another password");
+r=await scenario("revisit-final",{path:"/q/"+tok,routes:(u)=>u.endsWith("team-session")?[200,{teamName:"Team X"}]:[200,{stage:5,title:"FINAL QR",final:true,redirect:"/report-to-foyer.html"}]});
+t(r.replaced==="/report-to-foyer.html","revisiting an already completed final QR returns to foyer");
 r=await scenario("final",{path:"/q/"+tok,routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[200,{stage:5,title:"FINAL QR",final:true}]});
 t(r.els.pwLabel.textContent==="Final passcode","final terminal labelled");
 r=await scenario("wrongteam",{path:"/q/"+tok,routes:(u)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[403,{reason:"wrong_team_qr"}]});

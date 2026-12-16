@@ -11,7 +11,7 @@ button{background:var(--amber);color:#130f09;border:1px solid var(--amber);font:
 .card{background:#fff;color:#130f09;padding:.9rem;text-align:center;border:4px solid #d8a33d;break-inside:avoid}.card .q{display:flex;justify-content:center;margin:.4rem auto}.card .q img,.card .q canvas{max-width:100%;height:auto!important}
 .card b{display:block;font:700 1rem Arial,sans-serif;letter-spacing:.06em}.card span{font:11px Arial,sans-serif;color:#444}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}header,.noprint{display:none!important}main{width:100%;padding:0}.grid{grid-template-columns:repeat(2,1fr);gap:8mm}.card{padding:6mm}}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body>
+</style><script src="/assets/qrcode.min.js" defer></script></head><body>
 <header class="noprint">Anastomosis 2026 // QR print station // organisers only</header><main>
 <div class="noprint"><h1>QR PRINT</h1><p class="muted">Sign in with the organiser password. The QR list is loaded from the server only after you sign in, and signing in again is required each time you open this page. Cards carry only a team number and QR number (see the placement master sheet for locations). Test every printed code with a phone before placing it.</p>
 <section class="panel" id="login"><form id="form"><label for="pw">Organiser password</label><input id="pw" type="password" autocomplete="current-password" required><div class="err" id="err" role="alert"></div><button type="submit">Authorise</button></form></section>
@@ -24,7 +24,7 @@ const $=id=>document.getElementById(id);
 function card(grid,title,sub,url){const c=document.createElement("div");c.className="card";const q=document.createElement("div");q.className="q";c.appendChild(q);const b=document.createElement("b");b.textContent=title;const s=document.createElement("span");s.textContent=sub;c.append(b,s);grid.appendChild(c);new QRCode(q,{text:url,width:300,height:300,colorDark:"#130f09",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});}
 $("form").addEventListener("submit",async e=>{e.preventDefault();const err=$("err");err.textContent="Verifying...";
  try{
-  if(typeof QRCode==="undefined"){err.textContent="QR library did not load. Check your internet connection and reload.";return;}
+  if(typeof QRCode==="undefined"){err.textContent="Local QR generator failed to load. Reload the page or contact the technical organiser.";return;}
   const l=await fetch("/api/organiser-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({password:$("pw").value})});
   if(l.status===401){err.textContent="ACCESS DENIED.";return;}if(l.status===429){err.textContent="Too many attempts. Wait one minute.";return;}if(!l.ok){err.textContent="Organiser login is not configured.";return;}
   const r=await fetch("/api/organiser-qr",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
