@@ -32,6 +32,8 @@ for(const [i,t] of DATA.teams.entries()){
   r=await call("terminal",{body:{action:"probe",token:s.token},cookies:ck,ip});ok(r.status===200&&r.json.stage===n,t.name+" probe QR"+n);
   r=await call("terminal",{body:{action:"unlock",token:s.token,password:s.unlockPassword.toUpperCase()},cookies:ck,ip});
   ok(r.status===200&&r.json.text===s.clue&&r.json.riddle===s.riddle&&r.json.mysteryWord===s.mysteryWord.trim(),t.name+" unlock QR"+n+" (case-insensitive)");
+  r=await call("terminal",{body:{action:"probe",token:s.token},cookies:ck,ip});
+  ok(r.status===200&&r.json.text===s.clue&&r.json.riddle===s.riddle&&r.json.mysteryWord===s.mysteryWord.trim(),t.name+" revisit unlocked QR"+n+" restores clue without password");
   const later=t.stages.slice(n).flatMap(x=>[x.clue,x.riddle,x.mysteryWord,x.unlockPassword,x.token,x.location]).filter(Boolean);
   const body=JSON.stringify(r.json);ok(!later.some(v=>v.length>3&&body.includes(v)),t.name+" QR"+n+" response leaks nothing from later stages");
  }
@@ -39,9 +41,15 @@ for(const [i,t] of DATA.teams.entries()){
  r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===403&&r.json.reason==="final_qr_required","four clues alone do NOT open foyer ("+t.name+")");
  r=await call("terminal",{body:{action:"unlock",token:s5.token,password:s5.unlockPassword},cookies:ck,ip});ok(r.status===200&&r.json.redirect==="/report-to-foyer.html","final QR opens foyer ("+t.name+")");
  const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};
+ r=await call("terminal",{body:{action:"probe",token:s5.token},cookies:ck,ip});
+ ok(r.status===200&&r.json.redirect==="/report-to-foyer.html"&&!!grab(r,"foyay_foyer_session"),"revisiting completed final QR restores foyer route and session ("+t.name+")");
  ok(db.foyer.length===i,"final QR alone does not record foyer arrival ("+t.name+")");
  r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","opening foyer page records actual arrival ("+t.name+")");
- const recovered=grab(r,"foyay_foyer_session");ok(!!recovered,"foyer page can reissue foyer session after team reauthentication ("+t.name+")");
+ const recovered=grab(r,"foyay_foyer_session");ok(!!recovered,"foyer page issues foyer session after final QR ("+t.name+")");
+ const again=await call("team-login",{body:{code:t.accessCode},ip});
+ const freshTeam={foyay_team_session:grab(again,"foyay_team_session")};
+ r=await call("foyer-status",{method:"GET",cookies:freshTeam,ip});
+ ok(r.status===200&&!!grab(r,"foyay_foyer_session"),"completed team recovers foyer after re-authentication ("+t.name+")");
 }
 ok(db.foyer.length===13,"13 foyer visits recorded only after foyer page opens");
 // ---------- negative cases on a fresh pair of teams
