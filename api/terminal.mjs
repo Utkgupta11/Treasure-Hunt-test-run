@@ -40,18 +40,30 @@ export default async function handler(req, res) {
     const hit = H.tokens.get(token);
     if (!hit) return res.status(404).json({ ok: false, reason: "unknown_terminal" });
 
+    // Resume only within the authenticated team's own saved progress.
+    const have = await getUnlockedStages(team.id);
+    const lastUnlocked = Math.max(1, ...have);
+    const resumeUrl = lastUnlocked === 1
+      ? "/terminal.html"
+      : lastUnlocked === 5
+        ? "/report-to-foyer.html"
+        : (team.stages[lastUnlocked - 1]?.token ? "/q/" + team.stages[lastUnlocked - 1].token : "/terminal.html");
+
     // Team-specific QR ownership: validated from the token itself, never from anything the browser claims.
     if (hit.team.id !== team.id) {
       await log("wrong_team_qr", null, 20); // a refresh within 20 seconds is not counted again
-      return res.status(403).json({ ok: false, reason: "wrong_team_qr" });
+      return res.status(403).json({ ok: false, reason: "wrong_team_qr", resumeUrl });
     }
     const n = hit.stage, stage = team.stages[n - 1];
 
     // Strict sequence: the previous stage must already be unlocked by this team.
-    const have = await getUnlockedStages(team.id);
+    if (action === "probe" && have.includes(n)) {
+      if (n === 5) return res.status(200).json({ ok: true, redirect: "/report-to-foyer.html", alreadyUnlocked: true });
+      return res.status(200).json({ ...content(stage), alreadyUnlocked: true });
+    }
     if (!have.includes(n - 1)) {
       await log("out_of_order_terminal", n, 20);
-      return res.status(403).json({ ok: false, reason: "previous_stage_required" });
+      return res.status(403).json({ ok: false, reason: "previous_stage_required", resumeUrl });
     }
     if (action === "probe") return res.status(200).json({ ok: true, stage: n, title: label(n), final: n === 5 });
 
