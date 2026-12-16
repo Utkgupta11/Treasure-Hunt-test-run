@@ -1,22 +1,21 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { recordTrollVisit } from "../lib/progress-db.mjs";
-const MAX_AGE=15*60;
-const attempts=new Map();
-function limited(key){const now=Date.now(),recent=(attempts.get(key)||[]).filter(t=>now-t<60000);if(recent.length>=8){attempts.set(key,recent);return true;}recent.push(now);attempts.set(key,recent);return false;}
-export default async function handler(req,res){
- res.setHeader("Cache-Control","no-store");res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("X-Content-Type-Options","nosniff");
- if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false});}
- if(!process.env.ORGANISER_ACCESS_CODE||!process.env.SESSION_SECRET)return res.status(503).json({ok:false});
- const f=req.headers["x-forwarded-for"],ip=(Array.isArray(f)?f[0]:String(f||"unknown").split(",")[0]).trim();
- if(limited(ip||"unknown"))return res.status(429).json({ok:false});
- const supplied=String((req.body&&req.body.password)??"").toUpperCase(),expected=String(process.env.ORGANISER_ACCESS_CODE).toUpperCase(),a=Buffer.from(supplied),b=Buffer.from(expected);
- if(!a.length||a.length!==b.length||!timingSafeEqual(a,b)){
-  try{await recordTrollVisit("ORGANISERS","Organising Committee","incorrect_organiser_password","/organiser.html",null);}
-  catch(error){console.error("Troll visit logging failed:",error?.message||"database error");}
-  await new Promise(r=>setTimeout(r,650));return res.status(401).json({ok:false});
- }
- const payload=Buffer.from(JSON.stringify({role:"organiser",exp:Math.floor(Date.now()/1000)+MAX_AGE})).toString("base64url");
- const signature=createHmac("sha256",process.env.SESSION_SECRET).update(payload).digest("base64url");
- res.setHeader("Set-Cookie",["foyay_organiser_session="+payload+"."+signature+"; Path=/; HttpOnly; Secure; SameSite=Lax","foyay_team_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"]);
- return res.status(200).json({ok:true,expiresIn:MAX_AGE,sessionOnly:true});
+import { sameSecret } from "../lib/hunt.mjs";
+import { issueToken, cookie, clearCookie, ORGANISER_COOKIE, TEAM_COOKIE, ORGANISER_MAX_AGE, baseHeaders, clientIp, makeLimiter, sleep } from "../lib/session.mjs";
+
+const limited = makeLimiter(8);
+
+export default async function handler(req, res) {
+  baseHeaders(res);
+  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ ok: false }); }
+  const expected = String(process.env.ORGANISER_ACCESS_CODE || "").trim(); // configured value trimmed once; typed input never is
+  if (!expected || !process.env.SESSION_SECRET) return res.status(503).json({ ok: false });
+  if (limited(clientIp(req))) return res.status(429).json({ ok: false });
+  if (!sameSecret(String((req.body && req.body.password) ?? ""), expected)) {
+    try { await recordTrollVisit("ORGANISERS", "Organising Committee", "incorrect_organiser_password", null, 0); }
+    catch (error) { console.error("Troll logging failed:", error?.message || "database error"); }
+    await sleep(650);
+    return res.status(401).json({ ok: false });
+  }
+  res.setHeader("Set-Cookie", [cookie(ORGANISER_COOKIE, issueToken({ role: "organiser" }, ORGANISER_MAX_AGE)), clearCookie(TEAM_COOKIE)]);
+  return res.status(200).json({ ok: true, expiresIn: ORGANISER_MAX_AGE, sessionOnly: true });
 }

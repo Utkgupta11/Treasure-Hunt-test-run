@@ -1,0 +1,7 @@
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+*.private.json
+FINAL_HUNT_DATA.private.json

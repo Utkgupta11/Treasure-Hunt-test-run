@@ -1,7 +1,16 @@
 {
+  "name": "anastomosis-2026-final-hunt",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=20" },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2"
+  },
+  "scripts": {
+    "check": "node ./scripts/check.mjs",
+    "build": "npm run check",
+    "test:server": "node --import ./tests/register-mock.mjs ./tests/run.mjs",
+    "test:page": "node ./tests/terminal-page.test.mjs",
+    "test": "npm run check && npm run test:server && npm run test:page"
   }
 }

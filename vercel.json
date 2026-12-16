@@ -1,6 +1,9 @@
 {
   "version": 2,
   "outputDirectory": "site",
+  "rewrites": [
+    { "source": "/q/:token", "destination": "/terminal.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
