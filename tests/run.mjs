@@ -1,7 +1,8 @@
 import fs from "node:fs";
 const dataFile=process.env.FINAL_DATA_FILE;
-if(!dataFile){console.error("Set FINAL_DATA_FILE to the private Final Hunt JSON before running server tests.");process.exit(2);}
-const DATA=JSON.parse(fs.readFileSync(dataFile,"utf8"));
+const rawData = dataFile ? fs.readFileSync(dataFile,"utf8") : process.env.FINAL_HUNT_DATA;
+if(!rawData){console.error("Provide private hunt data through FINAL_DATA_FILE or FINAL_HUNT_DATA (never commit the file).");process.exit(2);}
+const DATA=JSON.parse(rawData.trim().startsWith("{") ? rawData : Buffer.from(rawData.trim(),"base64").toString("utf8"));
 process.env.FINAL_HUNT_DATA=JSON.stringify(DATA);process.env.SESSION_SECRET="test-secret";process.env.ORGANISER_ACCESS_CODE="Org Pass 9";
 const {db}=await import("./mock-progress-db.mjs");const {hunt}=await import("../lib/hunt.mjs");
 const mods={};for(const n of ["team-login","team-session","terminal","foyer-status","organiser-login","progress","unlock","organiser-qr","reset-test-data","reset-final-hunt"])mods[n]=(await import(`../api/${n}.mjs`)).default;
@@ -37,9 +38,12 @@ for(const [i,t] of DATA.teams.entries()){
  const s5=t.stages[4];
  r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===403&&r.json.reason==="final_qr_required","four clues alone do NOT open foyer ("+t.name+")");
  r=await call("terminal",{body:{action:"unlock",token:s5.token,password:s5.unlockPassword},cookies:ck,ip});ok(r.status===200&&r.json.redirect==="/report-to-foyer.html","final QR opens foyer ("+t.name+")");
- const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};r=await call("foyer-status",{method:"GET",cookies:{foyay_foyer_session:fc},ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","foyer message with foyer session");
+ const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};
+ ok(db.foyer.length===i,"final QR alone does not record foyer arrival ("+t.name+")");
+ r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","opening foyer page records actual arrival ("+t.name+")");
+ const recovered=grab(r,"foyay_foyer_session");ok(!!recovered,"foyer page can reissue foyer session after team reauthentication ("+t.name+")");
 }
-ok(db.foyer.length===13,"13 foyer visits recorded once each");
+ok(db.foyer.length===13,"13 foyer visits recorded only after foyer page opens");
 // ---------- negative cases on a fresh pair of teams
 const A=DATA.teams[0],B=DATA.teams[1];
 db.unlocks.length=0;db.trolls.length=0;
