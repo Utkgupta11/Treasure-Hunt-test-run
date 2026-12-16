@@ -74,11 +74,12 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 <div class="meta"><span>✚ MED-ARCHIVE // INCIDENT REPORT</span><span id="timer">10s</span></div>
 <div class="warn" id="warn">ACCESS DENIED</div><h2 id="tt">Running credential forensics...</h2><p class="msg" id="tm"></p>
 <div class="log" id="log" aria-live="polite"></div>
-<div class="gif" id="gifbox" hidden><img src="/assets/troll-wrong-password.webp" alt="Access denied reaction" onerror="this.parentElement.hidden=true"></div>
+<div class="gif" id="gifbox" hidden><img src="/assets/troll-wrong-password.webp" alt="Access denied reaction"></div>
 <button id="snd" type="button" hidden>🔊 TAP FOR SOUND</button>
 <div class="bar"><span></span></div><div class="foot"><span>FO-YAY</span><span id="back">Returning in 10 seconds</span></div></section></div>
 <script>
 const $=id=>document.getElementById(id);
+document.querySelectorAll("#gifbox img").forEach(img=>img.addEventListener("error",()=>{img.parentElement.hidden=true;}));
 const PATH=location.pathname,M=/^\/q\/([A-Za-z0-9_-]{16,80})\/?$/.exec(PATH),TOKEN=M?M[1]:null;
 const toLogin=()=>location.replace("/?next="+encodeURIComponent(PATH));
 async function api(name,method,payload){
