@@ -29,10 +29,12 @@ export default async function handler(req, res) {
   };
 
   try {
-    if (action === "start") { // stage 1: delivered straight after login
+    if (action === "start") { // resume the team's latest successfully unlocked clue after login or an out-of-order QR
       const saved = await recordUnlock(team.id, team.name, 1, session.epoch);
       if (!saved) return res.status(401).json({ ok: false, reason: "team_session_expired" });
-      return res.status(200).json(content(team.stages[0]));
+      const have = await getUnlockedStages(team.id);
+      const latest = Math.max(1, ...have.filter(n => n >= 1 && n <= 4));
+      return res.status(200).json(content(team.stages[latest - 1]));
     }
     if (action !== "probe" && action !== "unlock") return res.status(400).json({ ok: false });
 
