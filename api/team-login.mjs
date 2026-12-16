@@ -21,6 +21,8 @@ export default async function handler(req, res) {
     try { await recordTrollVisit("UNIDENTIFIED", "Unidentified team code", "wrong_team_code", null, 0); }
     catch (error) { console.error("Troll logging failed:", error?.message || "database error"); }
     await sleep(650);
+    // A rejected login must not leave a previous team's browser session active.
+    res.setHeader("Set-Cookie", clearCookie(TEAM_COOKIE));
     return res.status(401).json({ ok: false });
   }
   let epoch;
