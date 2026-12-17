@@ -42,8 +42,13 @@ Requires Node.js 20 or newer.
 
 ```bash
 npm install
-FINAL_DATA_FILE=/absolute/path/to/FINAL_HUNT_DATA.corrected.private.json npm test
+# Put the private data file in the repository root (it is git-ignored), or point FINAL_DATA_FILE at it:
+cp /path/to/FINAL_HUNT_DATA.private.json ./FINAL_HUNT_DATA.private.json
+npm test      # syntax + headers + server + page + privacy checks
+# or: FINAL_DATA_FILE=/absolute/path/to/FINAL_HUNT_DATA.private.json npm test
 ```
+
+`npm test` finishes with a privacy check: it fails if the private file name patterns are not git-ignored, if any private/credential/workbook file is tracked, or if any access code, password, QR token, clue or riddle from the private file appears in a tracked file or in git history. `npm run build` (used by Vercel) never needs the private file.
 
 The test suite uses a mock progress database. It verifies application logic but does not replace a real PostgreSQL integration test.
 

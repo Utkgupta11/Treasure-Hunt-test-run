@@ -1,9 +1,10 @@
 // The single server-side gate for every terminal (QR 2 - QR 5) and the starting clue.
 // Checks, in order: team session -> QR token exists -> token belongs to THIS team -> previous stage unlocked -> password.
 // Nothing about any other team or any future stage is ever returned.
+// Final-QR completion is only recorded here (stage 5 unlock). Foyer ARRIVAL is recorded by /api/foyer-status when the foyer page is actually served.
 import { hunt, sameSecret, FOYER_MESSAGE } from "../lib/hunt.mjs";
 import { teamSession, issueToken, cookie, FOYER_COOKIE, FOYER_MAX_AGE, baseHeaders, clientIp, makeLimiter, sleep } from "../lib/session.mjs";
-import { recordUnlock, getUnlockedStages, recordTrollVisit, recordFoyerVisit } from "../lib/progress-db.mjs";
+import { recordUnlock, getUnlockedStages, recordTrollVisit } from "../lib/progress-db.mjs";
 
 const ipLimited = makeLimiter(10);    // per IP + terminal
 const teamLimited = makeLimiter(30);  // per team, across all terminals (stops brute force from many phones)
@@ -32,7 +33,8 @@ export default async function handler(req, res) {
     if (action === "start") { // stage 1: delivered straight after login
       const saved = await recordUnlock(team.id, team.name, 1, session.epoch);
       if (!saved) return res.status(401).json({ ok: false, reason: "team_session_expired" });
-      return res.status(200).json(content(team.stages[0]));
+      // finalComplete lets a team that already finished the trail (and logged in again) find its way back to the foyer page.
+      return res.status(200).json({ ...content(team.stages[0]), finalComplete: (await getUnlockedStages(team.id)).includes(5) });
     }
     if (action !== "probe" && action !== "unlock") return res.status(400).json({ ok: false });
 
@@ -53,7 +55,15 @@ export default async function handler(req, res) {
       await log("out_of_order_terminal", n, 20);
       return res.status(403).json({ ok: false, reason: "previous_stage_required" });
     }
-    if (action === "probe") return res.status(200).json({ ok: true, stage: n, title: label(n), final: n === 5 });
+    if (action === "probe") {
+      // Recovery: a stage this team has ALREADY unlocked is restored without asking for the password again.
+      // Ownership and the previous-stage check above have already passed, and only this stage's own content is returned.
+      if (have.includes(n)) {
+        if (n === 5) return res.status(200).json({ ok: true, stage: 5, title: label(5), final: true, unlocked: true, redirect: "/report-to-foyer.html" });
+        return res.status(200).json({ ...content(stage), unlocked: true });
+      }
+      return res.status(200).json({ ok: true, stage: n, title: label(n), final: n === 5 });
+    }
 
     if (ipLimited(clientIp(req) + ":" + token) || teamLimited(team.id)) return res.status(429).json({ ok: false });
     if (!sameSecret(body.password, stage.unlockPassword)) {
@@ -64,7 +74,6 @@ export default async function handler(req, res) {
     const saved = await recordUnlock(team.id, team.name, n, session.epoch);
     if (!saved) return res.status(401).json({ ok: false, reason: "team_session_expired" });
     if (n === 5) {
-      await recordFoyerVisit(team.id, team.name, 300, session.epoch);
       res.setHeader("Set-Cookie", cookie(FOYER_COOKIE, issueToken({ team: team.id, scope: "foyer", epoch: session.epoch }, FOYER_MAX_AGE), { path: "/api/foyer-status", maxAge: FOYER_MAX_AGE }));
       return res.status(200).json({ ok: true, stage: 5, redirect: "/report-to-foyer.html", ...FOYER_MESSAGE });
     }

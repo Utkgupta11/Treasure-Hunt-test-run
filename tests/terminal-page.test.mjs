@@ -33,4 +33,13 @@ r=await scenario("rightpw",{path:"/q/"+tok,submit:true,routes:(u,b)=>u.endsWith(
 t(r.els.out.hidden===false&&r.els.word.textContent==="W2"&&r.els.gate.hidden===true,"right password renders clue + word");
 r=await scenario("finalok",{path:"/q/"+tok,submit:true,routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:(b.action==="probe"?[200,{stage:5,final:true,title:"FINAL QR"}]:[200,{stage:5,redirect:"/report-to-foyer.html"}])});
 t(r.replaced==="/report-to-foyer.html","final passcode redirects to foyer page");
+r=await scenario("unlockedprobe",{path:"/q/"+tok,routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[200,{stage:3,title:"CLUE 03",text:"again",riddle:"r3",mysteryWord:"W3",unlocked:true}]});
+t(r.els.out.hidden===false&&r.els.gate.hidden===true&&r.els.word.textContent==="W3"&&r.els.txt.textContent==="again","already-unlocked QR is restored without the password gate");
+r=await scenario("unlockedfinal",{path:"/q/"+tok,routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[200,{stage:5,final:true,unlocked:true,redirect:"/report-to-foyer.html"}]});
+t(r.replaced==="/report-to-foyer.html"&&r.els.gate.hidden===true,"completed final QR sends the team to the foyer page");
+r=await scenario("startfinal",{path:"/terminal.html",routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[200,{stage:1,title:"CLUE 01",text:"hi",riddle:"r",mysteryWord:"W",finalComplete:true}]});
+t(r.els.fin.hidden===false,"finished team sees the report-to-foyer link on the start page");
+r=await scenario("startnotfinal",{path:"/terminal.html",routes:(u,b)=>u.endsWith("team-session")?[200,{teamName:"T"}]:[200,{stage:1,title:"CLUE 01",text:"hi",riddle:"r",mysteryWord:"W"}]});
+t(r.els.fin.hidden===true,"unfinished team does not see the foyer link");
 console.log(ok+" passed, "+bad+" failed");
+process.exit(bad?1:0);

@@ -5,3 +5,7 @@ node_modules/
 !.env.example
 *.private.json
 FINAL_HUNT_DATA.private.json
+
+*.xlsx
+*.xls
+*.private.*

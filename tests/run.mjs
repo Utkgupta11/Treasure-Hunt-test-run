@@ -1,6 +1,6 @@
 import fs from "node:fs";
-const dataFile=process.env.FINAL_DATA_FILE;
-if(!dataFile){console.error("Set FINAL_DATA_FILE to the private Final Hunt JSON before running server tests.");process.exit(2);}
+import { dataFilePath } from "./data-file.mjs";
+const dataFile=dataFilePath();
 const DATA=JSON.parse(fs.readFileSync(dataFile,"utf8"));
 process.env.FINAL_HUNT_DATA=JSON.stringify(DATA);process.env.SESSION_SECRET="test-secret";process.env.ORGANISER_ACCESS_CODE="Org Pass 9";
 const {db}=await import("./mock-progress-db.mjs");const {hunt}=await import("../lib/hunt.mjs");
@@ -37,9 +37,35 @@ for(const [i,t] of DATA.teams.entries()){
  const s5=t.stages[4];
  r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===403&&r.json.reason==="final_qr_required","four clues alone do NOT open foyer ("+t.name+")");
  r=await call("terminal",{body:{action:"unlock",token:s5.token,password:s5.unlockPassword},cookies:ck,ip});ok(r.status===200&&r.json.redirect==="/report-to-foyer.html","final QR opens foyer ("+t.name+")");
- const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};r=await call("foyer-status",{method:"GET",cookies:{foyay_foyer_session:fc},ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","foyer message with foyer session");
+ const fc=grab(r,"foyay_foyer_session");foyerSessions[t.id]={foyay_foyer_session:fc};
+ ok(!db.foyer.some(x=>x.t===t.id),"final QR completion alone does NOT record a foyer arrival ("+t.name+")");
+ r=await call("foyer-status",{method:"GET",cookies:{foyay_foyer_session:fc},ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER","foyer message with foyer session");
+ ok(db.foyer.filter(x=>x.t===t.id).length===1,"arrival recorded when the foyer page is served ("+t.name+")");
+ await call("foyer-status",{method:"GET",cookies:{foyay_foyer_session:fc},ip});ok(db.foyer.filter(x=>x.t===t.id).length===1,"foyer refresh is not a second arrival ("+t.name+")");
 }
 ok(db.foyer.length===13,"13 foyer visits recorded once each");
+// ---------- recovery scenarios (foyer cookie lost, unlocked clue revisited) - uses the completed runs above
+{
+ const T=DATA.teams[2],ck=sessions[T.id],ip="7.7.7.7";let r;
+ const before=trolls("premature_foyer_access",T.id);
+ r=await call("foyer-status",{method:"GET",cookies:ck,ip});ok(r.status===200&&r.json.announcement==="REPORT TO THE FOYER"&&r.json.recovered===true,"team that completed the final QR recovers the foyer page without its foyer cookie");
+ ok(!!grab(r,"foyay_foyer_session"),"recovery issues a fresh foyer cookie");ok(trolls("premature_foyer_access",T.id)===before,"recovery does not trigger the premature-foyer troll");
+ const rc={foyay_foyer_session:grab(r,"foyay_foyer_session")};r=await call("foyer-status",{method:"GET",cookies:rc,ip});ok(r.status===200,"recovered foyer cookie works");
+ // revisiting already-unlocked stages needs no password and reveals only that stage
+ for(let n=2;n<=4;n++){const s=T.stages[n-1];r=await call("terminal",{body:{action:"probe",token:s.token},cookies:ck,ip});
+  ok(r.status===200&&r.json.unlocked===true&&r.json.text===s.clue&&r.json.riddle===s.riddle&&r.json.mysteryWord===s.mysteryWord.trim(),"already-unlocked QR"+n+" restored without password");
+  const later=T.stages.slice(n).flatMap(x=>[x.clue,x.riddle,x.mysteryWord,x.unlockPassword,x.token,x.location]).filter(Boolean);ok(!later.some(v=>v.length>3&&JSON.stringify(r.json).includes(v)),"restored QR"+n+" leaks nothing from later stages");}
+ r=await call("terminal",{body:{action:"probe",token:T.stages[4].token},cookies:ck,ip});ok(r.status===200&&r.json.unlocked===true&&r.json.redirect==="/report-to-foyer.html"&&!JSON.stringify(r.json).includes(T.stages[4].unlockPassword),"completed final QR redirects to foyer page, no passcode");
+ r=await call("terminal",{body:{action:"start"},cookies:ck,ip});ok(r.status===200&&r.json.finalComplete===true,"start reports finalComplete for a finished team");
+ // a team with NO unlocks still cannot see anything, and a half-finished team still gets the troll
+ const F=DATA.teams[3];let fr=await call("team-login",{body:{code:F.accessCode},ip:"7.7.7.8"});const fck={foyay_team_session:grab(fr,"foyay_team_session")};
+ db.unlocks.splice(0,db.unlocks.length,...db.unlocks.filter(u=>u.t!==F.id||u.s<=2)); // F has stages 1-2 only
+ r=await call("terminal",{body:{action:"probe",token:F.stages[3].token},cookies:fck,ip:"7.7.7.8"});ok(r.status===403&&r.json.reason==="previous_stage_required","not-yet-unlocked stage still refused after recovery changes");
+ r=await call("terminal",{body:{action:"probe",token:F.stages[1].token},cookies:fck,ip:"7.7.7.8"});ok(r.status===200&&r.json.unlocked===true,"half-finished team can revisit its unlocked QR2");
+ r=await call("terminal",{body:{action:"probe",token:F.stages[2].token},cookies:fck,ip:"7.7.7.8"});ok(r.status===200&&r.json.unlocked!==true&&!r.json.text,"next QR still shows only the password gate");
+ r=await call("foyer-status",{method:"GET",cookies:fck,ip:"7.7.7.8"});ok(r.status===403&&r.json.reason==="final_qr_required"&&trolls("premature_foyer_access",F.id)===1,"half-finished team still gets the premature-foyer troll (logged once)");
+ db.foyer.length=0;
+}
 // ---------- negative cases on a fresh pair of teams
 const A=DATA.teams[0],B=DATA.teams[1];
 db.unlocks.length=0;db.trolls.length=0;

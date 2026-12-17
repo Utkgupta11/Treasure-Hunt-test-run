@@ -8,23 +8,34 @@ label{display:block;margin:1rem 0 .4rem;font-size:.72rem;color:var(--dim);text-t
 button{background:var(--amber);color:#130f09;border:1px solid var(--amber);font:inherit;font-size:16px;font-weight:700;text-transform:uppercase;padding:.8rem 1.1rem;margin:1rem .6rem 0 0;cursor:pointer}.err{color:var(--red);min-height:1.3rem;font-size:.78rem;margin-top:.5rem}
 [hidden]{display:none!important}
 .team{break-before:page}.team h2{color:var(--green);font-size:1rem;margin:1.6rem 0 .6rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.8rem}
-.card{background:#fff;color:#130f09;padding:.9rem;text-align:center;border:4px solid #d8a33d;break-inside:avoid}.card .q{display:flex;justify-content:center;margin:.4rem auto}.card .q img,.card .q canvas{max-width:100%;height:auto!important}
+.card{background:#fff;color:#130f09;padding:.9rem;text-align:center;border:4px solid #d8a33d;break-inside:avoid}.card .q{display:flex;justify-content:center;margin:.4rem auto}.card .q svg{display:block;width:100%;max-width:300px;height:auto}.card.fail{border-color:#c00}.card.fail b{color:#c00}
 .card b{display:block;font:700 1rem Arial,sans-serif;letter-spacing:.06em}.card span{font:11px Arial,sans-serif;color:#444}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}header,.noprint{display:none!important}main{width:100%;padding:0}.grid{grid-template-columns:repeat(2,1fr);gap:8mm}.card{padding:6mm}}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body>
+</style><script src="/vendor/qrcode-generator-2.0.4.js"></script></head><body>
 <header class="noprint">Anastomosis 2026 // QR print station // organisers only</header><main>
 <div class="noprint"><h1>QR PRINT</h1><p class="muted">Sign in with the organiser password. The QR list is loaded from the server only after you sign in, and signing in again is required each time you open this page. Cards carry only a team number and QR number (see the placement master sheet for locations). Test every printed code with a phone before placing it.</p>
 <section class="panel" id="login"><form id="form"><label for="pw">Organiser password</label><input id="pw" type="password" autocomplete="current-password" required><div class="err" id="err" role="alert"></div><button type="submit">Authorise</button></form></section>
-<section class="panel" id="tools" hidden><button id="print" type="button">Print all</button><span class="muted" id="count"></span></section></div>
+<section class="panel" id="tools" hidden><button id="print" type="button" disabled>Print all</button><span class="muted" id="count"></span><div class="err" id="qrstatus" role="status"></div></section></div>
 <div id="sheet"></div></main>
 <script>
 function revoke(){try{navigator.sendBeacon("/api/organiser-logout",new Blob(["x"],{type:"text/plain"}));}catch(_){}}
 window.addEventListener("pagehide",revoke);window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
 const $=id=>document.getElementById(id);
-function card(grid,title,sub,url){const c=document.createElement("div");c.className="card";const q=document.createElement("div");q.className="q";c.appendChild(q);const b=document.createElement("b");b.textContent=title;const s=document.createElement("span");s.textContent=sub;c.append(b,s);grid.appendChild(c);new QRCode(q,{text:url,width:300,height:300,colorDark:"#130f09",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});}
+const NS="http://www.w3.org/2000/svg";let failed=0,made=0;
+// Builds the QR as an inline SVG from the vendored library (no network, scales cleanly when printed). Throws on any failure.
+function qrSvg(url){const qr=qrcode(0,"H");qr.addData(url,"Byte");qr.make();const n=qr.getModuleCount(),m=4,size=n+2*m;
+ let d="",dark=0;for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c)){dark++;d+="M"+(c+m)+" "+(r+m)+"h1v1h-1z";}
+ if(n<21||dark<n)throw new Error("empty QR");
+ const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 "+size+" "+size);svg.setAttribute("shape-rendering","crispEdges");svg.setAttribute("role","img");svg.setAttribute("aria-label","QR code");
+ const bg=document.createElementNS(NS,"rect");bg.setAttribute("width",size);bg.setAttribute("height",size);bg.setAttribute("fill","#ffffff");
+ const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("fill","#130f09");svg.append(bg,p);return svg;}
+function card(grid,title,sub,url){const c=document.createElement("div");c.className="card";const q=document.createElement("div");q.className="q";c.appendChild(q);const b=document.createElement("b");b.textContent=title;const s=document.createElement("span");s.textContent=sub;c.append(b,s);grid.appendChild(c);
+ try{q.appendChild(qrSvg(url));made++;}catch(_){failed++;c.classList.add("fail");const f=document.createElement("span");f.textContent="QR GENERATION FAILED - do not print";q.appendChild(f);}}
+// The library is part of the site itself. If it is somehow missing, say so before asking for a password.
+if(typeof qrcode!=="function"){$("err").textContent="QR library missing from the deployment. Do not print; contact the developer.";$("form").querySelector("button").disabled=true;}
 $("form").addEventListener("submit",async e=>{e.preventDefault();const err=$("err");err.textContent="Verifying...";
  try{
-  if(typeof QRCode==="undefined"){err.textContent="QR library did not load. Check your internet connection and reload.";return;}
+  if(typeof qrcode!=="function"){err.textContent="QR library missing from the deployment. Do not print.";return;}
   const l=await fetch("/api/organiser-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({password:$("pw").value})});
   if(l.status===401){err.textContent="ACCESS DENIED.";return;}if(l.status===429){err.textContent="Too many attempts. Wait one minute.";return;}if(!l.ok){err.textContent="Organiser login is not configured.";return;}
   const r=await fetch("/api/organiser-qr",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
@@ -33,7 +44,11 @@ $("form").addEventListener("submit",async e=>{e.preventDefault();const err=$("er
   card(cg,"FO-YAY · QR 1","START · ANASTOMOSIS 2026",location.origin+"/");
   const by=new Map();for(const q of d.qrs){if(!by.has(q.teamNo))by.set(q.teamNo,[]);by.get(q.teamNo).push(q);}
   for(const [no,list] of by){const sec=document.createElement("section");sec.className="team";const h=document.createElement("h2");h.textContent="TEAM "+String(no).padStart(2,"0")+" · "+list[0].team;const g=document.createElement("div");g.className="grid";sec.append(h,g);sheet.appendChild(sec);for(const q of list)card(g,"FO-YAY · T"+String(no).padStart(2,"0")+" · QR "+q.qr,"ANASTOMOSIS 2026",location.origin+q.path);}
-  $("count").textContent=" "+(d.qrs.length+1)+" QR codes generated (1 common + "+d.qrs.length+" team codes).";
+  const total=d.qrs.length+1,st=$("qrstatus");
+  $("count").textContent=" "+made+" of "+total+" QR codes generated (1 common + "+d.qrs.length+" team codes).";
+  if(failed>0||made!==total){st.textContent="FAILED: "+(total-made)+" QR code(s) did not generate. Printing is disabled. Reload this page and sign in again; if it repeats, stop and contact the developer.";}
+  else if(d.qrs.length!==52){st.textContent="WARNING: expected 52 team QR codes but the server listed "+d.qrs.length+". Do not print until this is explained.";}
+  else{st.textContent="";st.className="muted";st.textContent="All 53 QR codes generated. Print, then scan-test every printed code with a phone before placing it.";$("print").disabled=false;}
  }catch(_){err.textContent="Could not load the QR list. Please retry.";}});
 $("print").addEventListener("click",()=>window.print());
 </script></body></html>

@@ -24,7 +24,7 @@ export default async function handler(req, res) {
         finalUnlocked,
         foyerCompleted,
         currentStage,
-        status: foyerCompleted ? "Completed" : (currentStage ? "In progress" : "Not started"),
+        status: foyerCompleted ? "Completed" : finalUnlocked ? "Final QR complete" : (currentStage ? "In progress" : "Not started"), // foyerCompleted = server-verified foyer arrival only
         lastActivityAt: r ? (r.lastUnlockAt || r.lastActivityAt) : null
       };
     });

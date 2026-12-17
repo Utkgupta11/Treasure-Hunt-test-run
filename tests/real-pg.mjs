@@ -1,7 +1,8 @@
 // REAL-PostgreSQL integration test (uses lib/progress-db.mjs unmodified, with a node-postgres shim for the Neon driver).
 import fs from "node:fs"; import pg from "pg";
 const URL = process.env.POSTGRES_URL;
-const DATA = JSON.parse(fs.readFileSync(process.env.FINAL_DATA_FILE, "utf8"));
+import { dataFilePath } from "./data-file.mjs";
+const DATA = JSON.parse(fs.readFileSync(dataFilePath(), "utf8"));
 process.env.FINAL_HUNT_DATA = JSON.stringify(DATA); process.env.SESSION_SECRET = "real-pg-test-secret"; process.env.ORGANISER_ACCESS_CODE = "Org Pass 9";
 const admin = new pg.Pool({ connectionString: URL, max: 4 });
 const Q = async (t, v) => (await admin.query(t, v)).rows;
@@ -56,6 +57,7 @@ for (const [i, t] of DATA.teams.entries()) {
   r = await call("foyer-status", { method: "GET", cookies: ck[t.id], ip }); ok(r.status === 403, t.name + " foyer closed before final QR");
   r = await call("terminal", { body: { action: "unlock", token: t.stages[4].token, password: t.stages[4].unlockPassword }, cookies: ck[t.id], ip }); ok(r.status === 200 && r.json.redirect === "/report-to-foyer.html", t.name + " final QR");
   fck[t.id] = { foyay_foyer_session: grab(r, "foyay_foyer_session") };
+  ok(Number((await Q("SELECT count(*) c FROM final_foyer_visits WHERE team_id=$1", [t.id]))[0].c) === 0, t.name + " final QR alone records no foyer arrival");
   r = await call("foyer-status", { method: "GET", cookies: fck[t.id], ip }); ok(r.status === 200 && r.json.announcement === "REPORT TO THE FOYER", t.name + " foyer open");
 }
 ok(Number((await Q("SELECT count(*) c FROM final_unlocks"))[0].c) === 13 * 5, "65 unlock rows (13 teams x stages 1-5)");
