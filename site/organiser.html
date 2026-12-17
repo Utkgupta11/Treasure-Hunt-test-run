@@ -42,6 +42,7 @@ details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13
  <p><a class="link secondary" href="/organiser-qr.html">OPEN QR PRINT STATION ↗</a></p><p><button id="logout" class="secondary" type="button">END ORGANISER SESSION</button></p>
 </section>
 </main>
+<div id="organiserTroll" class="troll-overlay" hidden role="status" aria-live="polite"><div class="troll-card"><div class="troll-stamp">ANASTOMOSIS 2026 // SECURITY ALERT</div><div class="troll-glitch">ACCESS DENIED</div><p>Nice try. This terminal is for the Organising Committee.</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let refreshTimer=null,loading=false,trollTimer=null;\nfunction showOrganiserTroll(){const panel=$("organiserTroll");if(!panel)return;panel.hidden=false;if(trollTimer)clearTimeout(trollTimer);trollTimer=setTimeout(()=>{panel.hidden=true;trollTimer=null;},7000);}
