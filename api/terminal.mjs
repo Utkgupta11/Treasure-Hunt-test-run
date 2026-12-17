@@ -30,6 +30,12 @@ export default async function handler(req, res) {
   };
 
   try {
+    if (action === "resume") { // Restore only the latest stage this team has already unlocked.
+      const have = await getUnlockedStages(team.id);
+      const latest = Math.max(1, ...have.filter((n) => Number.isInteger(n) && n >= 1 && n <= 5));
+      if (latest === 5) return res.status(200).json({ ok: true, stage: 5, title: label(5), final: true, unlocked: true, redirect: "/report-to-foyer.html" });
+      return res.status(200).json({ ...content(team.stages[latest - 1]), finalComplete: have.includes(5) });
+    }
     if (action === "start") { // stage 1: delivered straight after login
       const saved = await recordUnlock(team.id, team.name, 1, session.epoch);
       if (!saved) return res.status(401).json({ ok: false, reason: "team_session_expired" });
