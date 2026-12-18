@@ -109,10 +109,10 @@ async function init(){
 $("retryBtn").addEventListener("click",init);
 let busy=false;
 $("form").addEventListener("submit",async e=>{
- e.preventDefault();if(busy||!TOKEN)return;busy=true;$("go").disabled=true;$("err").textContent="Checking credentials...";prepAudio();
+ e.preventDefault();if(busy||!TOKEN)return;busy=true;$("go").disabled=true;$("err").textContent="Checking credentials...";
  try{
   const r=await api("terminal","POST",{action:"unlock",token:TOKEN,password:$("pw").value});
-  if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}closeAudio();render(r.j);return;}
+  if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}render(r.j);return;}
   if(r.status===401){$("err").textContent="Incorrect passphrase. Please try again.";return;}
   if(r.status===429){$("err").textContent="Too many attempts. Wait one minute and retry.";return;}
   if(r.status===403){
