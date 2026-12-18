@@ -83,8 +83,8 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 const $=id=>document.getElementById(id);
 const PATH=location.pathname,M=/^\/q\/([A-Za-z0-9_-]{16,80})\/?$/.exec(PATH),TOKEN=M?M[1]:null;
 const toLogin=()=>location.replace("/?next="+encodeURIComponent(PATH));
-async async function resumeLast(){try{const r=await api("terminal","POST",{action:"resume"});if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}render(r.j);return;}if(r.status===403){toLogin();return;}showRetry("Unable to restore your last clue. Please retry.");}catch(_){showRetry("Connection issue while restoring your last clue. Please retry.");}}
-function api(name,method,payload){
+async function resumeLast(){try{const r=await api("terminal","POST",{action:"resume"});if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}render(r.j);return;}if(r.status===403){toLogin();return;}showRetry("Unable to restore your last clue. Please retry.");}catch(_){showRetry("Connection issue while restoring your last clue. Please retry.");}}
+async function api(name,method,payload){
  const r=await fetch("/api/"+name,{method,headers:payload?{"Content-Type":"application/json"}:undefined,cache:"no-store",body:payload?JSON.stringify(payload):undefined});
  let j=null;try{j=await r.json();}catch(_){}
  return {status:r.status,j:j||{}};
