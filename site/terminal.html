@@ -34,22 +34,6 @@ a{color:var(--green)}
 footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 [hidden]{display:none!important}
-/* troll overlay */
-#troll{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(.75rem + env(safe-area-inset-top)) .75rem calc(.75rem + env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#260c0a 0%,#090605 75%);color:#f3d6b4;overflow-y:auto}
-#troll .panel{width:min(100%,620px);max-height:calc(100svh - 1.5rem);overflow-y:auto;border:1px solid rgba(255,106,74,.65);background:linear-gradient(145deg,rgba(34,12,10,.98),rgba(10,7,6,.99));padding:clamp(.9rem,4vw,1.6rem);box-shadow:0 0 45px rgba(255,45,35,.16);position:relative}
-#troll .panel:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#ff5147,transparent);animation:scan 1.2s linear infinite}
-@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-.meta,.foot{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;color:#b87c62;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase}
-.warn{font-size:clamp(1.8rem,9vw,3.6rem);font-weight:700;line-height:1;margin:1rem 0 .5rem;color:#ff6658;text-shadow:0 0 18px rgba(255,70,60,.35);overflow-wrap:anywhere}
-#troll h2{font-size:1rem;color:#ffd18e;text-transform:uppercase;letter-spacing:.1em;margin:.5rem 0}
-#troll .msg{color:#e7c9a7;line-height:1.6;font-size:.88rem}
-#troll .log{min-height:84px;border:1px solid rgba(255,106,74,.25);background:rgba(0,0,0,.28);padding:.85rem;color:#9fe0a1;font-size:.74rem;line-height:1.8}
-#troll .gif{margin:.8rem 0;text-align:center}#troll .gif img{display:block;max-width:100%;max-height:280px;margin:auto;object-fit:contain}
-#troll .bar{height:5px;background:#39201a;margin:1rem 0 .65rem;overflow:hidden}
-#troll .bar span{display:block;height:100%;width:100%;background:#ff6255;transform-origin:left;animation:count 10s linear forwards}
-@keyframes count{to{transform:scaleX(0)}}
-#snd{display:block;margin:.6rem auto 0;min-height:40px;padding:.6rem 1rem;font-size:.72rem}
-@media(prefers-reduced-motion:reduce){#troll .panel:before,#troll .bar span,.shake{animation:none}#troll .bar span{transform:scaleX(0)}}
 </style></head><body>
 <header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span></header>
 <main>
@@ -72,13 +56,6 @@ footer{margin-top:2rem;color:var(--dim);font-size:.68rem;line-height:1.6;text-tr
 <div class="scanmark">Transmission decrypted</div></div>
 <footer>FO-YAY / ANASTOMOSIS 2026<br>Keep every passphrase within your team.</footer>
 </main>
-<div id="troll" role="alertdialog" aria-modal="true" aria-labelledby="warn" hidden><section class="panel">
-<div class="meta"><span>✚ MED-ARCHIVE // INCIDENT REPORT</span><span id="timer">10s</span></div>
-<div class="warn" id="warn">ACCESS DENIED</div><h2 id="tt">Running credential forensics...</h2><p class="msg" id="tm"></p>
-<div class="log" id="log" aria-live="polite"></div>
-<div class="gif" id="gifbox" hidden><img src="/assets/troll-wrong-password.webp" alt="Access denied reaction" onerror="this.parentElement.hidden=true"></div>
-<button id="snd" type="button" hidden>🔊 TAP FOR SOUND</button>
-<div class="bar"><span></span></div><div class="foot"><span>FO-YAY</span><span id="back">Returning in 10 seconds</span></div></section></div>
 <script>
 const $=id=>document.getElementById(id);
 const PATH=location.pathname,M=/^\/q\/([A-Za-z0-9_-]{16,80})\/?$/.exec(PATH),TOKEN=M?M[1]:null;
@@ -122,8 +99,8 @@ async function init(){
    $("gate").hidden=false;$("pw").focus();return;}
   if(r.status===403){
    if(r.j.reason==="team_session_required"){toLogin();return;}
-   if(r.j.reason==="wrong_team_qr"){troll("team",false);return;}
-   if(r.j.reason==="previous_stage_required"){troll("order",false);return;}
+   if(r.j.reason==="wrong_team_qr"){note("This QR belongs to another team. Please scan your own team’s QR.");return;}
+   if(r.j.reason==="previous_stage_required"){note("Complete the previous terminal before opening this one.");return;}
   }
   if(r.status===404){note("Unknown terminal. If this QR looks damaged, contact a coordinator.");return;}
   throw 0;
@@ -136,44 +113,17 @@ $("form").addEventListener("submit",async e=>{
  try{
   const r=await api("terminal","POST",{action:"unlock",token:TOKEN,password:$("pw").value});
   if(r.status===200){if(r.j.redirect){location.replace(r.j.redirect);return;}closeAudio();render(r.j);return;}
-  if(r.status===401){$("err").textContent="";troll("password",true);return;}
+  if(r.status===401){$("err").textContent="Incorrect passphrase. Please try again.";return;}
   if(r.status===429){$("err").textContent="Too many attempts. Wait one minute and retry.";return;}
   if(r.status===403){
    if(r.j.reason==="team_session_required"){toLogin();return;}
-   if(r.j.reason==="wrong_team_qr"){troll("team",true);return;}
-   if(r.j.reason==="previous_stage_required"){troll("order",true);return;}
+   if(r.j.reason==="wrong_team_qr"){$("err").textContent="This QR belongs to another team. Please scan your own team’s QR.";return;}
+   if(r.j.reason==="previous_stage_required"){$("err").textContent="Complete the previous terminal before opening this one.";return;}
   }
   $("err").textContent=r.status===503?"The progress database is briefly unavailable. Please retry in a moment.":"Connection issue. Please retry.";
  }catch(_){$("err").textContent="Connection issue. Please check your signal and retry.";}
  finally{busy=false;$("go").disabled=false;}
 });
-/* ---- troll: maximum ten seconds ---- */
-let audio=null,trolling=false;
-function prepAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!audio){audio=new A();audio.resume().catch(()=>{});}}catch(_){audio=null;}}
-function closeAudio(){try{if(audio&&audio.state!=="closed")audio.close();}catch(_){}audio=null;}
-function beep(){
- if(!audio)return;
- audio.resume().then(()=>{const b=audio.currentTime+.04;
-  const p=(f,t,d,w,end)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=w||"square";o.frequency.setValueAtTime(f,b+t);if(end)o.frequency.exponentialRampToValueAtTime(end,b+t+d);g.gain.setValueAtTime(.0001,b+t);g.gain.exponentialRampToValueAtTime(.06,b+t+.025);g.gain.setValueAtTime(.06,b+t+Math.max(.04,d-.06));g.gain.exponentialRampToValueAtTime(.0001,b+t+d);o.connect(g);g.connect(audio.destination);o.start(b+t);o.stop(b+t+d+.02);};
-  for(let i=0;i<7;i++)p(i%2?660:880,i*.62,.2);p(420,5.12,.95,"sawtooth",125);
- }).catch(()=>{});
-}
-const KINDS={
- password:{warn:"ACCESS DENIED",title:"Running credential forensics...",msg:"The submitted passphrase has been flagged for clinical review.",lines:["Cross-checking encrypted case records...","Consulting the Department of Suspicious Passphrases...","Running a second opinion on your typing...","Final review: this passphrase is clinically unconvincing."],reveal:"DIAGNOSIS: WRONG!",revealMsg:"Your passphrase has been prescribed a second opinion. Return to the terminal and try again.",back:()=>location.reload()},
- team:{warn:"WRONG TERMINAL",title:"Badge check failed",msg:"This terminal belongs to another unit.",lines:["Verifying team badge...","This QR is registered to a different team.","Logging the attempt...","Final review: find your own trail, investigator."],reveal:"NOT YOUR TERMINAL!",revealMsg:"Following other teams is pointless. You have your own set of unique clues.",back:resumeLast},
- order:{warn:"TERMINAL LOCKED",title:"Sequence check failed",msg:"This terminal is not yet open to your team.",lines:["Checking your progress record...","The previous terminal has not been completed.","Logging the attempt...","Final review: patience, investigator."],reveal:"TOO EARLY!",revealMsg:"Complete the trail in order. Every terminal unlocks the next.",back:resumeLast}
-};
-function troll(kind,sound){
- if(trolling)return;trolling=true;const k=KINDS[kind];
- $("warn").textContent=k.warn;$("tt").textContent=k.title;$("tm").textContent=k.msg;$("log").textContent=k.lines[0];$("gifbox").hidden=true;
- $("troll").hidden=false;document.body.style.overflow="hidden";
- if(sound&&audio)beep();else{$("snd").hidden=false;}
- let n=0;const li=setInterval(()=>{n=Math.min(n+1,k.lines.length-1);$("log").textContent=k.lines[n];},950);
- const t0=Date.now(),ti=setInterval(()=>{const s=Math.max(0,10-Math.floor((Date.now()-t0)/1000));$("timer").textContent=s+"s";$("back").textContent="Returning in "+s+" seconds";},200);
- setTimeout(()=>{$("warn").textContent=k.reveal;$("tt").textContent="The Medical Board Has Reached a Verdict";$("tm").textContent=k.revealMsg;$("gifbox").hidden=false;},5000);
- setTimeout(()=>{clearInterval(li);clearInterval(ti);closeAudio();k.back();},10000);
-}
-$("snd").addEventListener("click",()=>{prepAudio();beep();$("snd").hidden=true;});
 window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
 init();
 </script></body></html>
