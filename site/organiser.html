@@ -34,6 +34,19 @@ details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13
  <p><a class="link secondary" href="/organiser-qr.html">OPEN QR PRINT STATION ↗</a></p><p><button id="logout" class="secondary" type="button">END ORGANISER SESSION</button></p>
 </section>
 </main>
+
+<div id="wrongPasswordTroll" hidden role="alertdialog" aria-modal="true" aria-labelledby="trollWarning" style="position:fixed;inset:0;z-index:100;background:rgba(45,0,0,.97);display:grid;place-items:center;padding:1rem;color:#fff;font-family:'Courier New',monospace">
+ <section style="width:min(100%,620px);border:2px solid #ff3030;background:#190606;padding:clamp(1rem,4vw,2rem);box-shadow:0 0 28px rgba(255,0,0,.5)">
+  <div style="background:#d90000;padding:.8rem;text-align:center;font-weight:900;letter-spacing:.12em">⚠ EMERGENCY ALERT ⚠</div>
+  <div style="display:flex;justify-content:space-between;margin-top:1rem;color:#ffb9a5;font-size:.75rem"><span>MED-ARCHIVE // CREDENTIAL INCIDENT</span><span id="trollTimer">10s</span></div>
+  <h1 id="trollWarning" style="font-size:clamp(2rem,9vw,3.6rem);color:#ff6658;margin:1rem 0">ACCESS DENIED</h1>
+  <h2 id="trollTitle" style="color:#ffd18e">Running credential forensics…</h2>
+  <p id="trollMessage" style="line-height:1.6">The submitted password has been flagged for clinical review.</p>
+  <div id="trollLog" aria-live="polite" style="min-height:90px;background:#080303;border:1px solid #71302a;padding:.8rem;color:#9fe0a1;line-height:1.8">Cross-checking restricted credentials…</div>
+  <div style="height:5px;background:#39201a;margin-top:1rem"><div id="trollBar" style="height:100%;background:#ff6255;width:100%"></div></div>
+  <p style="font-size:.65rem;color:#d5a18d">COMMITTEE INCIDENT // Returning to login automatically</p>
+ </section>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 let refreshTimer=null,loading=false;
@@ -45,8 +58,22 @@ function renderTeams(teams){const host=$("teams");host.replaceChildren();for(con
 function renderFoyer(foyer,teams){const host=$("foyer");host.replaceChildren();const map=new Map((foyer.summary||[]).map(x=>[x.teamId,x]));for(const t of teams){const v=map.get(t.teamId),card=el("article","tile");card.append(el("strong","",t.teamName),el("div","meta",v?`Verified arrival · ${fmt(v.lastVisitedAt)} · ${v.visits} record(s)`:"Not yet recorded"));host.append(card);}}
 async function loadProgress(){if(loading)return;loading=true;try{const r=await api("/api/progress");if(r.status===403){await logout(true);return;}if(!r.status||r.status!==200)throw Error("Progress unavailable");const d=r.data;renderTeams(d.teams||[]);renderFoyer(d.foyer||{},d.teams||[]);setSummary(d.teams||[],d.foyer||{});$("updated").textContent="Last refreshed: "+new Date().toLocaleTimeString();}catch(_){$("teamStatus").textContent="Could not refresh progress. Check the database connection and retry.";}finally{loading=false;}}
 async function loadClues(){const r=await api("/api/unlock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"organiser-list"})});if(r.status!==200){$("clueMaster").textContent="Organiser reference unavailable.";return;}const host=$("clueMaster");host.replaceChildren();for(const team of r.data.teams||[]){const details=el("details","team-ref"),summary=el("summary","",team.teamName);details.append(summary);for(const c of team.clues||[]){const block=el("div","stage-ref");block.append(el("b","",`${c.title} · ${c.location||"Location not specified"}`),document.createTextNode("\n"+(c.text||"Report to the foyer")));if(c.riddle)block.append(document.createTextNode("\n\nRIDDLE: "+c.riddle));if(c.mysteryWord)block.append(document.createTextNode("\nMYSTERY WORD: "+c.mysteryWord));if(c.password)block.append(document.createTextNode("\nPASSWORD: "+c.password));details.append(block);}host.append(details);}}
-async function logout(redirect=false){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;try{await api("/api/organiser-logout",{method:"POST"});}catch(_){}if(redirect){$("dashboard").hidden=true;$("login").hidden=false;$("loginError").textContent="Organiser session expired. Please sign in again.";}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;$("loginError").textContent="Verifying credentials…";try{const r=await api("/api/organiser-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})});if(r.status===401){$("loginError").textContent="ACCESS DENIED. Check the organiser password and try again.";return;}if(r.status===429){$("loginError").textContent="Too many attempts. Wait one minute.";return;}if(r.status!==200)throw Error();$("login").hidden=true;$("dashboard").hidden=false;$("loginError").textContent="";await Promise.all([loadProgress(),loadClues()]);refreshTimer=setInterval(loadProgress,10000);}catch(_){$("loginError").textContent="Organiser login or progress service is unavailable. Check configuration and retry.";}finally{b.disabled=false;}});
+
+let trollRun=false,trollIntervals=[],trollTimeouts=[];
+function showNormalWrongPasswordTroll(){
+ if(trollRun)return;trollRun=true;
+ $("login").hidden=true;
+ const screen=$("wrongPasswordTroll");screen.hidden=false;
+ const lines=["Cross-checking restricted credentials…","Comparing password with the authorised team terminal…","Consulting the Department of Suspicious Credentials…","Running a second opinion on your typing…","Final review: these credentials are clinically unconvincing."];
+ let line=0,started=Date.now();
+ $("trollLog").textContent=lines[0];
+ const ticker=setInterval(()=>{line=Math.min(line+1,lines.length-1);$("trollLog").textContent=lines[line];const left=Math.max(0,10-Math.floor((Date.now()-started)/1000));$("trollTimer").textContent=left+"s";$("trollBar").style.width=(left*10)+"%";},250);
+ trollIntervals.push(ticker);
+ trollTimeouts.push(setTimeout(()=>{$("trollWarning").textContent="DIAGNOSIS: NOT AUTHORISED";$("trollTitle").textContent="The Medical Board Has Reached a Verdict";$("trollMessage").textContent="Your credentials have been prescribed a second opinion. Even the stethoscope refuses to authorise this login.";$("trollLog").textContent="CASE NOTE: Investigator confidence remains dangerously high.";},5000));
+ trollTimeouts.push(setTimeout(()=>{trollIntervals.forEach(clearInterval);trollTimeouts.forEach(clearTimeout);window.location.reload();},10000));
+}
+\nasync function logout(redirect=false){if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;try{await api("/api/organiser-logout",{method:"POST"});}catch(_){}if(redirect){$("dashboard").hidden=true;$("login").hidden=false;$("loginError").textContent="Organiser session expired. Please sign in again.";}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;$("loginError").textContent="Verifying credentials…";try{const r=await api("/api/organiser-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})});if(r.status===401){showNormalWrongPasswordTroll();return;}if(r.status===429){$("loginError").textContent="Too many attempts. Wait one minute.";return;}if(r.status!==200)throw Error();$("login").hidden=true;$("dashboard").hidden=false;$("loginError").textContent="";await Promise.all([loadProgress(),loadClues()]);refreshTimer=setInterval(loadProgress,10000);}catch(_){$("loginError").textContent="Organiser login or progress service is unavailable. Check configuration and retry.";}finally{b.disabled=false;}});
 $("refresh").addEventListener("click",loadProgress);
 $("logout").addEventListener("click",()=>logout(true));
 $("reset").addEventListener("click",async()=>{if(!window.confirm("This permanently clears all Final Hunt progress and foyer arrivals for every team. Existing team sessions will be invalidated. Continue?"))return;const b=$("reset");b.disabled=true;$("resetStatus").textContent="Resetting Final Hunt records…";try{const r=await api("/api/reset-final-hunt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmation:"RESET FINAL HUNT"})});if(r.status!==200)throw Error();$("resetStatus").textContent="Final Hunt progress reset. All team sessions have been invalidated.";$("resetStatus").className="error good";await loadProgress();}catch(_){$("resetStatus").textContent="Reset failed. No success has been assumed; check the database and try again.";}finally{b.disabled=false;}});
