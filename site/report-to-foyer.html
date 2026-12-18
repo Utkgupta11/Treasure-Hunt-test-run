@@ -15,15 +15,9 @@ h1{margin:0;color:#fff0f8;font-size:clamp(2.5rem,10vw,6.8rem);font-weight:900;li
 button{background:var(--amber);color:#130f09;border:1px solid var(--amber);font:inherit;font-size:16px;font-weight:700;text-transform:uppercase;padding:.85rem 1.2rem;cursor:pointer;min-height:46px}
 footer{margin-top:auto;padding:1rem;text-align:center;border-top:1px solid var(--line);color:var(--dim);font-size:.65rem;line-height:1.6;text-transform:uppercase;letter-spacing:.1em}
 [hidden]{display:none!important}
-#troll{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:1rem;background:radial-gradient(ellipse at center,#260c0a 0%,#090605 75%);color:#f3d6b4;overflow-y:auto}
-#troll .panel{width:min(100%,620px);max-height:calc(100svh - 1.5rem);overflow-y:auto;border:1px solid rgba(255,106,74,.65);background:linear-gradient(145deg,rgba(34,12,10,.98),rgba(10,7,6,.99));padding:clamp(.9rem,4vw,1.6rem)}
 .meta{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;color:#b87c62;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase}
 .warn{font-size:clamp(1.8rem,9vw,3.6rem);font-weight:700;line-height:1;margin:1rem 0 .5rem;color:#ff6658;overflow-wrap:anywhere}
-#troll h2{font-size:1rem;color:#ffd18e;text-transform:uppercase;letter-spacing:.1em;margin:.5rem 0}#troll .msg{color:#e7c9a7;line-height:1.6;font-size:.88rem}
-#troll .gif{margin:.8rem 0;text-align:center}#troll .gif img{display:block;max-width:100%;max-height:260px;margin:auto;object-fit:contain}
-#troll .bar{height:5px;background:#39201a;margin:1rem 0 .65rem;overflow:hidden}#troll .bar span{display:block;height:100%;background:#ff6255;transform-origin:left;animation:count 10s linear forwards}@keyframes count{to{transform:scaleX(0)}}
 #snd{display:block;margin:.6rem auto 0;min-height:40px;padding:.6rem 1rem;font-size:.72rem}
-@media(prefers-reduced-motion:reduce){.signboard,#troll .bar span{animation:none}#troll .bar span{transform:scaleX(0)}}
 </style></head><body><header><b>Anastomosis / 2026</b><span>Field terminal · SIGNAL // CLASSIFIED</span></header>
 <main><div class="tag">Campus announcement / Field instruction</div>
 <p class="loading" id="loading" role="status">Verifying completed case files…</p>
@@ -31,20 +25,14 @@ footer{margin-top:auto;padding:1rem;text-align:center;border-top:1px solid var(-
 <section class="signboard" id="sign" hidden aria-live="polite"><p class="lbl">Attention · All participants</p><h1 id="ann"></h1><p class="ins" id="ins"></p></section>
 <div class="status" id="status"></div></main>
 <footer>FO-YAY / ANASTOMOSIS 2026<br>Campus field communication · End of transmission</footer>
-<div id="troll" role="alertdialog" aria-modal="true" hidden><section class="panel"><div class="meta"><span>✚ MED-ARCHIVE // INCIDENT REPORT</span><span id="timer">10s</span></div><div class="warn" id="warn">ACCESS DENIED</div><h2 id="tt">Running credential forensics…</h2><p class="msg" id="tm">The foyer signal is reserved for teams who have completed the full trail.</p><div class="gif" id="gifbox" hidden><img src="/assets/troll-wrong-password.webp" alt="Too early reaction" onerror="this.parentElement.hidden=true"></div><button id="snd" type="button">🔊 TAP FOR SOUND</button><div class="bar"><span></span></div></section></div>
 <script>
-const $=id=>document.getElementById(id);let audio=null,trolling=false;
-function beep(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!audio||audio.state==="closed")audio=new A();audio.resume().then(()=>{const b=audio.currentTime+.04;const p=(f,t,d,w,end)=>{const o=audio.createOscillator(),g=audio.createGain();o.type=w||"square";o.frequency.setValueAtTime(f,b+t);if(end)o.frequency.exponentialRampToValueAtTime(end,b+t+d);g.gain.setValueAtTime(.0001,b+t);g.gain.exponentialRampToValueAtTime(.06,b+t+.025);g.gain.setValueAtTime(.06,b+t+Math.max(.04,d-.06));g.gain.exponentialRampToValueAtTime(.0001,b+t+d);o.connect(g);g.connect(audio.destination);o.start(b+t);o.stop(b+t+d+.02);};for(let i=0;i<7;i++)p(i%2?660:880,i*.62,.2);p(420,5.12,.95,"sawtooth",125);}).catch(()=>{});}catch(_){}}
-function troll(){if(trolling)return;trolling=true;$("loading").hidden=true;$("troll").hidden=false;document.body.style.overflow="hidden";const t0=Date.now(),ti=setInterval(()=>{$("timer").textContent=Math.max(0,10-Math.floor((Date.now()-t0)/1000))+"s";},200);
- setTimeout(()=>{$("warn").textContent="DIAGNOSIS: TOO EARLY!";$("tt").textContent="The Medical Board Has Reached a Verdict";$("tm").textContent="The foyer signal opens only after the final QR. Nice try, investigator.";$("gifbox").hidden=false;},5000);
- setTimeout(()=>{clearInterval(ti);try{if(audio&&audio.state!=="closed")audio.close();}catch(_){}location.replace("/");},10000);}
-$("snd").addEventListener("click",()=>{beep();$("snd").hidden=true;});
+const $=id=>document.getElementById(id);
 async function load(){
  $("loading").hidden=false;$("loading").textContent="Verifying completed case files…";$("retry").hidden=true;
  try{
   const r=await fetch("/api/foyer-status",{cache:"no-store"});let d={};try{d=await r.json();}catch(_){}
   if(r.status===401){location.replace("/?next="+encodeURIComponent("/report-to-foyer.html"));return;}
-  if(r.status===403&&d.reason==="final_qr_required"){troll();return;}
+  if(r.status===403&&d.reason==="final_qr_required"){$("loading").hidden=true;$("status").textContent="The foyer is available only after completing the final QR. Please finish the hunt first.";return;}
   if(!r.ok)throw 0;
   $("loading").hidden=true;$("ann").textContent=d.announcement;$("ins").textContent=d.instruction;$("sign").hidden=false;$("status").textContent="Announcement active // Follow this instruction";
  }catch(_){$("loading").textContent="Unable to verify access. Please check your connection and retry.";$("retry").hidden=false;}
