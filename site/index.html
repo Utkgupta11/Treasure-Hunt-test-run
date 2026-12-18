@@ -65,11 +65,6 @@ input,button,.button{max-width:100%;font-size:16px}
 .box p,.step span,.clinical-evidence span,.clinical-evidence b{overflow-wrap:anywhere}
 .visual-caption{flex-wrap:wrap;align-items:center}
 .mystery-layer{flex-wrap:wrap;align-items:center}
-.troll-screen{padding:calc(.75rem + env(safe-area-inset-top)) calc(.75rem + env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) calc(.75rem + env(safe-area-inset-left));overflow-y:auto;align-items:center}
-.troll-panel{width:min(100%,620px);max-height:calc(100svh - 1.5rem);overflow-y:auto;padding:clamp(.9rem,4vw,1.5rem)}
-.troll-meta,.troll-footer{flex-wrap:wrap;align-items:center}
-.troll-warning{overflow-wrap:anywhere;font-size:clamp(1.8rem,9vw,3.4rem)}
-.troll-title,.troll-message,.troll-log{overflow-wrap:anywhere}
 @media(max-width:600px){
  header{font-size:.64rem;line-height:1.5;padding:.8rem 1rem;gap:.5rem}
  header b,.header-code{max-width:100%;overflow-wrap:anywhere}
@@ -86,17 +81,11 @@ input,button,.button{max-width:100%;font-size:16px}
  .step{min-height:0}
  button,.button{width:100%;min-height:46px;text-align:center}
  input{min-height:46px}
- .troll-screen{place-items:center}
- .troll-panel{max-height:calc(100svh - 1rem)}
- .troll-log{min-height:80px;font-size:.72rem}
- .troll-footer{font-size:.58rem}
  .ecg-strip{height:28px}
  .intro-visual{overflow:hidden}
  .visual-caption{font-size:.56rem;line-height:1.5}
 }
 @media(max-height:520px) and (orientation:landscape){
- .troll-screen{align-items:start}
- .troll-panel{max-height:calc(100svh - 1rem)}
 }
 
 </style></head><body>
@@ -162,24 +151,11 @@ Four terminals. Four passphrases. Four words. Collect them in order.</p>
 <p class="small">Do not share passphrases. Keep your team together and respect restricted campus areas.</p>
 <footer>ANASTOMOSIS 2026 · FO-YAY<br>Unauthorized access attempts are rate-limited.</footer>
 </main><script>
-function showAccessTroll(){
- if(document.getElementById("teamAccessTroll"))return;
- const overlay=document.createElement("div");overlay.id="teamAccessTroll";overlay.setAttribute("role","alertdialog");overlay.setAttribute("aria-modal","true");
- overlay.style.cssText="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:1rem;background:rgba(8,5,4,.97);color:#f3d6b4;font-family:'Courier New',monospace";
- overlay.innerHTML='<section style="width:min(100%,560px);border:2px solid #ff5147;background:#160907;padding:clamp(1.2rem,5vw,2rem);box-shadow:0 0 36px #8f1717"><div style="color:#ff8b6c;font-size:.7rem;letter-spacing:.14em">MED-ARCHIVE // ACCESS FORENSICS</div><h2 style="font-size:clamp(2rem,9vw,3.5rem);color:#ff6658;margin:1rem 0">ACCESS DENIED</h2><p id="teamTrollLine" style="line-height:1.7">Cross-checking team credentials…</p><div style="height:5px;background:#39201a;margin-top:1.2rem"><span id="teamTrollBar" style="display:block;height:100%;width:100%;background:#ff6255;transform-origin:left"></span></div><p id="teamTrollTimer" style="font-size:.7rem;color:#b87c62">Investigation in progress · 8s</p></section>';
- document.body.appendChild(overlay);
- const lines=["Cross-checking team credentials…","Consulting the campus access registry…","Running a second verification…","Conclusion: that code does not belong to a registered team."];
- let n=0;const line=overlay.querySelector("#teamTrollLine"),timer=overlay.querySelector("#teamTrollTimer"),bar=overlay.querySelector("#teamTrollBar");
- bar.animate([{transform:"scaleX(1)"},{transform:"scaleX(0)"}],{duration:8000,fill:"forwards"});
- const interval=setInterval(()=>{n=Math.min(n+1,lines.length-1);line.textContent=lines[n];},1800);
- const start=Date.now();const clock=setInterval(()=>{timer.textContent="Investigation in progress · "+Math.max(0,8-Math.floor((Date.now()-start)/1000))+"s";},200);
- setTimeout(()=>{clearInterval(interval);clearInterval(clock);overlay.remove();const err=document.getElementById("teamLoginError");if(err)err.textContent="ACCESS DENIED. Check the team code and try again.";},8000);
-}
 const loginForm=document.getElementById("teamLoginForm");
 const sessionReady=document.getElementById("teamSessionReady");
 // After login, go back to the terminal page that was scanned (?next=/clue-03.html). Only known same-site pages are allowed.
 function safeNext(){try{const n=new URLSearchParams(location.search).get("next")||"";return /^\/(terminal\.html|report-to-foyer\.html|q\/[A-Za-z0-9_-]{16,80})$/.test(n)?n:"/terminal.html";}catch(_){return "/terminal.html";}}
 function showAuthenticatedState(){location.replace(safeNext());}
 (async()=>{try{const r=await fetch("/api/team-session",{cache:"no-store"});if(r.ok)showAuthenticatedState();}catch(_){} })();
-loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){showAccessTroll();return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){let reason="";try{reason=(await r.json()).reason||"";}catch(_){}err.textContent=reason==="progress_store_unavailable"?"The progress database is briefly unavailable. Please retry in a moment.":"LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace(safeNext());}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
+loginForm.addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("teamLoginButton"),err=document.getElementById("teamLoginError");b.disabled=true;err.textContent="Verifying team credentials...";try{const r=await fetch("/api/team-login",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({code:document.getElementById("teamCode").value})});if(r.status===401){err.textContent="ACCESS DENIED. Check the team code and try again.";return;}if(r.status===429){err.textContent="Too many attempts. Wait one minute and retry.";return;}if(r.status===503){let reason="";try{reason=(await r.json()).reason||"";}catch(_){}err.textContent=reason==="progress_store_unavailable"?"The progress database is briefly unavailable. Please retry in a moment.":"LOGIN NOT CONFIGURED. Organisers must finish the Vercel setup.";return;}if(!r.ok)throw Error();err.textContent="";location.replace(safeNext());}catch(_){err.textContent="CONNECTION ISSUE. Please check your internet and retry.";}finally{b.disabled=false;}});
 </script></body></html>
