@@ -22,7 +22,8 @@ details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13
 @keyframes troll-glow{from{box-shadow:0 0 15px rgba(255,74,74,.2)}to{box-shadow:0 0 42px rgba(255,74,74,.65)}}
 @keyframes troll-flicker{0%,100%{opacity:1}50%{opacity:.65}}
 @media(prefers-reduced-motion:reduce){.troll-card,.troll-glitch{animation:none}}
-\n@media(max-width:600px){header{font-size:.65rem;padding:.8rem 1rem}main{width:calc(100% - 1.5rem)}.panel,.tile{padding:.9rem}.grid{grid-template-columns:1fr}.chart-row{grid-template-columns:minmax(6rem,7rem) minmax(0,1fr) auto;gap:.35rem}.chart-name,.chart-total{font-size:.6rem}.chart-track{height:18px}button,.link{width:100%;min-height:44px;text-align:center}}
+
+@media(max-width:600px){header{font-size:.65rem;padding:.8rem 1rem}main{width:calc(100% - 1.5rem)}.panel,.tile{padding:.9rem}.grid{grid-template-columns:1fr}.chart-row{grid-template-columns:minmax(6rem,7rem) minmax(0,1fr) auto;gap:.35rem}.chart-name,.chart-total{font-size:.6rem}.chart-track{height:18px}button,.link{width:100%;min-height:44px;text-align:center}}
 </style>
 </head>
 <body>
@@ -45,7 +46,8 @@ details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13
 <div id="organiserTroll" class="troll-overlay" hidden role="status" aria-live="polite"><div class="troll-card"><div class="troll-stamp">ANASTOMOSIS 2026 // SECURITY ALERT</div><div class="troll-glitch">ACCESS DENIED</div><p>Nice try. This terminal is for the Organising Committee.</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
-let refreshTimer=null,loading=false,trollTimer=null;\nfunction showOrganiserTroll(){const panel=$("organiserTroll");if(!panel)return;panel.hidden=false;if(trollTimer)clearTimeout(trollTimer);trollTimer=setTimeout(()=>{panel.hidden=true;trollTimer=null;},7000);}
+let refreshTimer=null,loading=false,trollTimer=null;
+function showOrganiserTroll(){const panel=$("organiserTroll");if(!panel)return;panel.hidden=false;if(trollTimer)clearTimeout(trollTimer);trollTimer=setTimeout(()=>{panel.hidden=true;trollTimer=null;},7000);}
 function fmt(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 async function api(path,options={}){const r=await fetch(path,{cache:"no-store",...options});let data={};try{data=await r.json();}catch(_){}return {status:r.status,data};}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
