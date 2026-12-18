@@ -16,7 +16,7 @@ label{display:block;margin:1rem 0 .4rem;font-size:.72rem;color:var(--dim);text-t
 details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13,10,6,.35)}details.team-ref>summary{cursor:pointer;list-style:none;padding:.8rem;color:var(--green);font-weight:bold;text-transform:uppercase;font-size:.78rem}details.team-ref>summary::-webkit-details-marker{display:none}details.team-ref>summary:after{content:"+";float:right;color:var(--amber)}details.team-ref[open]>summary:after{content:"−"}.stage-ref{padding:.8rem;border-top:1px solid var(--line);font-size:.76rem;line-height:1.65;color:#e6c98e;white-space:pre-wrap;overflow-wrap:anywhere}.stage-ref b{color:var(--amber)}.topline{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}.notice{border-left:3px solid var(--pink);padding:.8rem 1rem;background:rgba(55,20,42,.45);color:#ffd6e9;font-size:.76rem;line-height:1.6}
 
 .troll-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1.25rem;background:rgba(0,0,0,.88);backdrop-filter:blur(3px)}
-.troll-overlay[hidden]{display:none!important}.troll-card{width:min(100%,560px);padding:clamp(1.5rem,6vw,3rem);border:2px solid var(--red);background:#160807;text-align:center;box-shadow:0 0 35px rgba(255,74,74,.35);animation:troll-shake .32s steps(2,end) 3,troll-glow 1.2s ease-in-out infinite alternate}
+.troll-overlay[hidden]{display:none!important}.troll-card{width:min(100%,560px);padding:clamp(1rem,4vw,2rem);border:2px solid var(--red);background:#160807;text-align:center;box-shadow:0 0 35px rgba(255,74,74,.35);animation:troll-shake .32s steps(2,end) 3,troll-glow 1.2s ease-in-out infinite alternate}.troll-video{display:block;width:min(100%,480px);max-height:58vh;object-fit:contain;margin:0 auto;border:1px solid var(--red);background:#000}
 .troll-stamp{font-size:.7rem;letter-spacing:.18em;color:var(--pink);margin-bottom:1.2rem}.troll-glitch{font-size:clamp(2.2rem,10vw,4.5rem);font-weight:bold;line-height:1;color:#ff5a5a;text-shadow:3px 0 #ff8fc7,-3px 0 #83b9ff;animation:troll-flicker .16s steps(2,end) infinite}.troll-card p{color:#ffe0e0;font-size:.9rem;line-height:1.6;margin:1.2rem 0 0}
 @keyframes troll-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @keyframes troll-glow{from{box-shadow:0 0 15px rgba(255,74,74,.2)}to{box-shadow:0 0 42px rgba(255,74,74,.65)}}
@@ -43,11 +43,11 @@ details.team-ref{border:1px solid var(--line);margin:.65rem 0;background:rgba(13
  <p><a class="link secondary" href="/organiser-qr.html">OPEN QR PRINT STATION ↗</a></p><p><button id="logout" class="secondary" type="button">END ORGANISER SESSION</button></p>
 </section>
 </main>
-<div id="organiserTroll" class="troll-overlay" hidden role="status" aria-live="polite"><div class="troll-card"><div class="troll-stamp">ANASTOMOSIS 2026 // SECURITY ALERT</div><div class="troll-glitch">ACCESS DENIED</div><p>Nice try. This terminal is for the Organising Committee.</p></div></div>
+<div id="organiserTroll" class="troll-overlay" hidden role="status" aria-live="polite"><div class="troll-card"><div class="troll-stamp">ANASTOMOSIS 2026 // WRONG PASSWORD</div><video id="wrongPasswordVideo" class="troll-video" src="/assets/wrong-password-troll.mp4" autoplay muted playsinline preload="auto"></video><p>Wrong password. You came this far just to quit?</p></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let refreshTimer=null,loading=false,trollTimer=null;
-function showOrganiserTroll(){const panel=$("organiserTroll");if(!panel)return;panel.hidden=false;if(trollTimer)clearTimeout(trollTimer);trollTimer=setTimeout(()=>{panel.hidden=true;trollTimer=null;},7000);}
+function showOrganiserTroll(){const panel=$("organiserTroll"),video=$("wrongPasswordVideo");if(!panel)return;panel.hidden=false;if(trollTimer)clearTimeout(trollTimer);if(video){video.pause();video.currentTime=0;const playback=video.play();if(playback&&typeof playback.catch==="function")playback.catch(()=>{});}trollTimer=setTimeout(()=>{panel.hidden=true;trollTimer=null;if(video)video.pause();},5200);}
 function fmt(value){if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":d.toLocaleString();}
 async function api(path,options={}){const r=await fetch(path,{cache:"no-store",...options});let data={};try{data=await r.json();}catch(_){}return {status:r.status,data};}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
